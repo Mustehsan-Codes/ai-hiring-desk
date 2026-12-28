@@ -79,6 +79,10 @@ export function sortText(lines: TextLine[]): SortedText {
       seen.add(text);
       if (section === 'skills') {
         const names = skillNames(text);
+        // A smaller heading may name one skill, as on a card. One with several names is the title of a group.
+        if (level !== undefined && names.length > 1) {
+          continue;
+        }
         if (names.length > 0) {
           sorted.skills.push(...names);
         } else {

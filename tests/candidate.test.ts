@@ -23,6 +23,13 @@ const details = (extra: Record<string, unknown> = {}) => detailsSchema.parse({ n
 const deskOf = (extra?: Record<string, unknown>) => createDesk(buildPortfolio(details(extra), { repositories: [], page: [] }));
 const issuesOf = (input: Record<string, unknown>) => detailsSchema.safeParse(input).error?.issues.map(({ path }) => path[0]) ?? [];
 
+test('the title of a group of skills is not a skill, and a card that names one is', () => {
+  const { skills } = sortText([
+    { text: 'Skills', level: 2 }, { text: 'Languages, AI tools, and workflow', level: 3 }, { text: 'Python · Go' }, { text: 'React', level: 3 },
+  ]);
+  assert.deepEqual(skills, ['Python', 'Go', 'React']);
+});
+
 test('links are read in the forms people paste them, and a wrong one is refused', () => {
   const { github, portfolio, linkedin } = details({
     github: 'https://www.github.com/ada-x/some-repo?tab=1', portfolio: 'http://ada.dev/#work', linkedin: 'pk.linkedin.com/in/ada-x/?utm=1',
