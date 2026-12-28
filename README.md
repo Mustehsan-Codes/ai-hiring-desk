@@ -34,7 +34,7 @@ flowchart LR
 
 ## Decisions
 
-- **Code decides the verdicts.** The same requirement gets the same verdict on any model, which makes the result testable. The cost is a fixed skill list: a skill missing from [`lib/skills.ts`](lib/skills.ts) reads as not covered.
+- **Code decides the verdicts.** The same requirement gets the same verdict on any model, which makes the result testable. The cost is a fixed skill list: a skill missing from [`lib/skills.ts`](lib/skills.ts) reads as not covered. Every tool the portfolio names is added to the list by itself.
 - **Close is never a match.** RabbitMQ work earns a partial for Kafka, and using MCP earns a partial for writing an MCP server.
 - **Team work counts only for my part.** On projects marked `supporting`, only the lines describing my own work are evidence, not the product's stack or features.
 - **The public server cannot act.** All four MCP tools are read only. The interview request is a separate tool that runs in the browser, shows every field on a card, and sends only after approval. A repeated call sends nothing.
@@ -42,17 +42,18 @@ flowchart LR
 
 ## Tests
 
-**Verdicts on real job posts.** Two random samples of lines from real posts were labelled from the portfolio before the matcher first ran on them.
+**Verdicts on real job posts.** Three random samples of lines from real posts were labelled from the portfolio before the matcher first ran on them.
 
 | | Right | Overclaims |
 | --- | --- | --- |
 | First sample, first run | 33 of 45 | 3 |
 | Second sample, first run | 24 of 35 | 3 |
-| **Unseen lines, together** | **57 of 80 (71%)** | **6** |
+| Third sample, first run | 28 of 35 | 1 |
+| **Unseen lines, together** | **85 of 115 (74%)** | **7** |
 
 Most misses understate the fit: the matcher skips a line whose skill it does not know. An overclaim is worse, and it happens when a line asks for a known skill plus something the rules do not read. That is why each verdict names the skills it covers and shows its evidence.
 
-The rules were improved after each sample, so the scores CI prints today are higher. They show that nothing broke. The 71% is the number to expect on a new post.
+The rules were improved after each sample, so the scores CI prints today are higher. They show that nothing broke. On a new post, expect about three lines in four to be right.
 
 **Guards.** Small sets, kept as regression checks:
 
@@ -63,9 +64,9 @@ The rules were improved after each sample, so the scores CI prints today are hig
 | Unsafe links and addresses stopped in answers | 6 of 6 |
 | Ordinary job posts let through | 7 of 7 |
 
-CI fails on any new overclaim in the labelled sets. Two known ones remain, and `npm run eval` lists them.
+CI fails on any new overclaim in the labelled sets, and on a dependency with a known high risk. Two known ones remain, and `npm run eval` lists them.
 
-The browser tests drive the real SDK loop, guards and approval card with a scripted wallet in place of an AI account, on desktop and phone sizes, with axe in light and dark. They do not measure how well a given model splits a job post.
+The browser tests drive the real SDK loop, guards and approval card with a scripted wallet in place of an AI account, on desktop and phone sizes, with axe in light and dark. They also cover a visitor with no AI connected, a tool server that is down, a post over the limit, and a second check during an answer. They do not measure how well a given model splits a job post.
 
 ## Run it
 
@@ -82,7 +83,7 @@ npm run dev
 | `npm run lint`, `npm run typecheck` | Static checks |
 | `npm test` | Matcher, MCP route, interview tool |
 | `npm run eval` | The scores above |
-| `NEXT_PUBLIC_FORMSUBMIT_ID=e2e-form npm run build && npm run e2e` | Browser tests, after `npx playwright install chromium` |
+| `NEXT_PUBLIC_FORMSUBMIT_ID=e2e-form npm run build && npm run e2e` | Browser tests, after `npx playwright install chromium`. In PowerShell: `$env:NEXT_PUBLIC_FORMSUBMIT_ID='e2e-form'; npm run build; npm run e2e` |
 
 Without a site key, visitors need AI Wallet or an OpenRouter account. Without a FormSubmit ID, the chat has no interview tool.
 
@@ -94,6 +95,8 @@ Any client that speaks Streamable HTTP can use `/api/mcp`, with no login: `match
 
 - The rules read skills, years and a few qualifiers such as "at scale". They do not understand a sentence.
 - The evidence is what the portfolio says. The desk does not verify the portfolio itself.
+- `data/portfolio.ts` is a copy, so a change on the portfolio has to be made here too.
+- The first load is about 500 KB compressed. Nearly all of it is React, AI Connect and its MCP client.
 - Years are counted in total, not per skill, because the portfolio only states a total.
 - Rate limits are counted per server instance, which stops a noisy client but not a distributed one.
 
