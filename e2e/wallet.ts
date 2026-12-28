@@ -36,9 +36,15 @@ export async function installWallet(page: Page) {
         isAIWallet: true,
         host: 'extension',
         onLink: () => () => {},
-        request: async (method: string, params: { messages: Message[] }, onEvent?: (event: object) => void) => {
+        request: async (method: string, params: { messages: Message[] }, onEvent?: (event: object) => void, signal?: AbortSignal) => {
           if (method !== 'chat') {
             return { connected: true, providerName: 'Scripted AI', model: 'scripted-1' };
+          }
+          if (/slow post/i.test(textOf(params.messages.at(-1)!))) {
+            await new Promise((resolve, reject) => {
+              setTimeout(resolve, 4000);
+              signal?.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError')));
+            });
           }
           const message = answer(params.messages);
           onEvent?.({ kind: 'start', providerName: 'Scripted AI', model: 'scripted-1' });
