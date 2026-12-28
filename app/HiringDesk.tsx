@@ -38,8 +38,17 @@ export function HiringDesk() {
   const chat = useRef<AiModuleHandle>(null);
   const chatFrame = useRef<HTMLElement>(null);
 
+  const jobField = useRef<HTMLTextAreaElement>(null);
+  const length = job.trim().length;
+  const tooLong = length > MAX_JOB_LENGTH;
+
+  // A check during a running answer stops that answer and takes its place, so the latest post always wins.
   const check = (event: FormEvent) => {
     event.preventDefault();
+    if (tooLong) {
+      jobField.current?.focus();
+      return;
+    }
     chat.current?.ask(`Check this job description against the portfolio.\n\n${job.trim()}`);
     chatFrame.current?.scrollIntoView({ block: 'nearest' });
   };
@@ -49,8 +58,12 @@ export function HiringDesk() {
       <div className="desk">
         <form className="job" onSubmit={check}>
           <label htmlFor="job">Job description</label>
-          <textarea id="job" value={job} maxLength={MAX_JOB_LENGTH} required minLength={20}
+          {/* No maxLength: it would cut a long post without a word, and its last requirements with it. */}
+          <textarea id="job" ref={jobField} value={job} required minLength={20} aria-describedby="length" aria-invalid={tooLong}
             placeholder="Paste the requirements, or the whole post" onChange={(event) => setJob(event.target.value)} />
+          <p id="length" className="length" role="status">
+            {tooLong && `This post has ${length.toLocaleString('en')} characters, and the limit is ${MAX_JOB_LENGTH.toLocaleString('en')}. Take out the parts that are not requirements.`}
+          </p>
           <div className="samples">
             <span id="samples">No post at hand? Try one:</span>
             <ul aria-labelledby="samples">

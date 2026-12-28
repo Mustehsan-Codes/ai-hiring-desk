@@ -29,8 +29,8 @@ export default function Page() {
           the skills its reason names, so read the evidence before you rely on it.
         </p>
         <p>
-          <strong>Your data.</strong> The conversation is kept in your browser and sent to your AI provider. This server receives
-          only the requirements it checks, and stores none of them. Free answers go to providers that may train on them,
+          <strong>Your data.</strong> The conversation is kept in your browser and sent to your AI provider. This server
+          receives the requirements it checks and the project searches your AI makes, and stores neither. Free answers go to providers that may train on them,
           so connect your own AI for a confidential role.
         </p>
       </footer>

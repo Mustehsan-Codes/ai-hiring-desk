@@ -71,6 +71,10 @@ h1 { margin: 3rem 0 0.75rem; font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1
 }
 .job textarea::placeholder { color: var(--muted); }
 
+.job textarea[aria-invalid='true'] { border-color: var(--none); }
+.length { margin: 0; color: var(--none); font-size: 0.9rem; }
+.length:empty { display: none; }
+
 .samples { color: var(--muted); font-size: 0.9rem; }
 .samples ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
 
