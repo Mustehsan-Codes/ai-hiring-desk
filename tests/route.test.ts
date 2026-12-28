@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { McpToolSource } from '@tensorpass/aiconnect';
 import { DELETE, GET, POST } from '../app/api/mcp/route.ts';
+import { GET as getCard } from '../app/mcp/server-card/route.ts';
 
 const URL_ = 'http://localhost:3000/api/mcp';
 const post = (body: string, address = '192.0.2.1') => POST(new Request(URL_, {
@@ -40,7 +41,7 @@ test('bad input is a tool error the model can read', async () => {
   assert.equal((await call('get_project', { id: 'nope' })).isError, true);
   assert.equal((await call('match_requirements', { requirements: [] })).isError, true);
   assert.equal((await call('match_requirements', { requirements: Array(16).fill('Python') })).isError, true);
-  assert.equal((await call('match_requirements', { requirements: ['x'.repeat(301)] })).isError, true);
+  assert.equal((await call('match_requirements', { requirements: ['x'.repeat(501)] })).isError, true);
 });
 
 test('no tool gives out a phone number, an email address or a salary', async () => {
@@ -52,7 +53,7 @@ test('no tool gives out a phone number, an email address or a salary', async () 
 test('GET and DELETE get 405, and a body over the cap gets 413', async () => {
   assert.equal(GET().status, 405);
   assert.equal(DELETE().status, 405);
-  assert.equal((await post(' '.repeat(16_385), '192.0.2.2')).status, 413);
+  assert.equal((await post(' '.repeat(32_769), '192.0.2.2')).status, 413);
 });
 
 test('an address over 60 calls a minute gets 429, and another one still passes', async () => {
@@ -64,4 +65,15 @@ test('an address over 60 calls a minute gets 429, and another one still passes',
   assert.equal(refused.status, 429);
   assert.ok(Number(refused.headers.get('retry-after')) > 0);
   assert.equal((await post(ping, '192.0.2.4')).status, 200);
+});
+
+test('a full call of long requirements fits, in any alphabet', async () => {
+  assert.equal((await call('match_requirements', { requirements: Array(15).fill('語'.repeat(500)) })).isError, false);
+});
+
+test('an empty SITE_URL, as .env.example leaves it, falls back to the request', async () => {
+  process.env.SITE_URL = '';
+  const card = await getCard(new Request('http://localhost:3000/mcp/server-card')).json();
+  delete process.env.SITE_URL;
+  assert.equal(card.remotes[0].url, 'http://localhost:3000/api/mcp');
 });

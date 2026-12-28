@@ -31,7 +31,7 @@ const definition: ToolDefinition = {
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 // `formId` is the address or the alias FormSubmit delivers to.
-export function interviewTools(formId: string, send: Fetch = (url, init) => fetch(url, init)): ToolSource {
+export function interviewTools(formId: string, send: Fetch = (url, init) => fetch(url, init), timeoutMs = 20_000): ToolSource {
   const sent = new Set<string>();
   return {
     listTools: async () => [definition],
@@ -58,7 +58,7 @@ export function interviewTools(formId: string, send: Fetch = (url, init) => fetc
             _replyto: request.email,
             _template: 'table',
           }),
-          signal: options?.signal,
+          signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(options?.signal ? [options.signal] : [])]),
         });
         const result = await response.json() as { success?: boolean | string };
         if (response.ok && String(result.success) === 'true') {

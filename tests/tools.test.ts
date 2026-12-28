@@ -75,10 +75,30 @@ test('the Markdown report escapes what the visitor pasted', () => {
   assert.match(markdown, /0 strong, 0 partial and 1 without evidence, of 1 requirements/);
 });
 
-test('the limiter forgets a window once it ends, and refuses new addresses while it is full', () => {
-  const wait = createRateLimit({ limit: 1, windowMs: 1000, maxAddresses: 1 });
-  assert.equal(wait('a', 0), 0);
-  assert.equal(wait('a', 500), 1);
-  assert.equal(wait('b', 500), 1);
-  assert.equal(wait('b', 1000), 0);
+test('the limiter forgets a window once it ends', () => {
+  const wait = createRateLimit({ limit: 1, windowMs: 1000 });
+  assert.equal(wait('192.0.2.1', 0), 0);
+  assert.equal(wait('192.0.2.1', 500), 1);
+  assert.equal(wait('192.0.2.1', 1000), 0);
+});
+
+test('one client cannot use up the limiter, and an IPv6 network counts as one visitor', () => {
+  const full = createRateLimit({ limit: 1, windowMs: 1000, maxAddresses: 2 });
+  ['192.0.2.1', '192.0.2.2', '192.0.2.3'].forEach((address) => assert.equal(full(address, 0), 0));
+  const wait = createRateLimit({ limit: 2, windowMs: 1000 });
+  assert.equal(wait('2001:db8:1:2::1', 0), 0);
+  assert.equal(wait('2001:0db8:1:2:ffff::9', 0), 0);
+  assert.equal(wait('2001:db8:1:2:3:4:5:6', 0), 1);
+  assert.equal(wait('2001:db8:1:3::1', 0), 0);
+  assert.equal(wait('::ffff:192.0.2.9', 0), 0);
+});
+
+test('a mail service that never answers ends as an unknown outcome', async () => {
+  const source = interviewTools('form-alias', (_url, init) => new Promise((_, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+  }), 20);
+  // The timer behind an abort signal does not hold the process open, so this one does.
+  const alive = setTimeout(() => {}, 2000);
+  assert.match(await source.callTool(INTERVIEW_TOOL, REQUEST) as string, /unknown/);
+  clearTimeout(alive);
 });

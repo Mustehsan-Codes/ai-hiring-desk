@@ -7,8 +7,9 @@ export const AI_CATALOG_TYPE = 'application/ai-catalog+json';
 
 // The address of this deployment. Vercel sets the second name, and the request's own origin covers local runs.
 export function siteOrigin(request: Request): string {
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  return process.env.SITE_URL ?? (host ? `https://${host}` : new URL(request.url).origin);
+  // A setting left empty, as .env.example has it, counts as not set.
+  const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL: host } = process.env;
+  return SITE_URL?.trim() || (host ? `https://${host}` : new URL(request.url).origin);
 }
 
 export const serverCard = (origin: string) => ({

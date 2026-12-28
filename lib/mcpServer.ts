@@ -28,7 +28,7 @@ export function createDeskServer(): McpServer {
       + 'final. Send every requirement in one call, each in the words of the job description, with its years of '
       + 'experience and its alternatives.',
     inputSchema: {
-      requirements: z.array(z.string().trim().min(2).max(300)).min(1).max(MAX_REQUIREMENTS)
+      requirements: z.array(z.string().trim().min(2).max(500)).min(1).max(MAX_REQUIREMENTS)
         .describe('One skill or fact each, such as "3+ years of TypeScript" or "React or Vue".'),
     },
     annotations: READ_ONLY,

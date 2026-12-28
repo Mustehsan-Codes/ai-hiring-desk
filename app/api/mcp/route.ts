@@ -5,7 +5,8 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { createDeskServer } from '../../../lib/mcpServer.ts';
 import { createRateLimit } from '../../../lib/rateLimit.ts';
 
-const MAX_BODY_BYTES = 16_384;
+// Room for 15 requirements of 500 characters, in alphabets that take 3 bytes a letter.
+const MAX_BODY_BYTES = 32_768;
 const secondsToWait = createRateLimit({ limit: 60, windowMs: 60_000 });
 
 export async function POST(request: Request): Promise<Response> {
