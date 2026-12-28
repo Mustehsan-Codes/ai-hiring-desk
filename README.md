@@ -1,5 +1,7 @@
 # AI Hiring Desk
 
+**Live: [ai-hiring-desk.vercel.app](https://ai-hiring-desk.vercel.app)**
+
 Paste a job description, and your own AI checks it against my public work. Every requirement gets a verdict (strong, partial or no evidence) with the lines that support it, and every gap is named.
 
 It runs on [AI Connect](https://github.com/tensorpass/aiconnect), so each visitor uses their own AI account. The site holds no provider key and pays for no answers.
