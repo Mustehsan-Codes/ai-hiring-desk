@@ -1,0 +1,78 @@
+// The shapes shared by the data file, the matcher, the MCP server and the page.
+
+export interface Project {
+  id: string;
+  title: string;
+  tagline: string;
+  summary: string;
+  contribution: 'main' | 'supporting';
+  work: string[];
+  features: string[];
+  stack: string[];
+  architecture: string;
+  challenge: string;
+  outcome: string;
+  url: string;
+}
+
+export interface Role {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  period: string;
+  summary: string;
+  highlights: { title: string; detail: string }[];
+  tech: string[];
+}
+
+export interface Certificate {
+  id: string;
+  name: string;
+  issuer: string;
+  issued?: string;
+  url: string;
+}
+
+export interface Portfolio {
+  profile: {
+    name: string;
+    role: string;
+    location: string;
+    summary: string;
+    yearsOfExperience: number;
+    availability: string;
+    links: { portfolio: string; linkedin: string; github: string };
+    education: { degree: string; university: string; start: string; end: string };
+  };
+  roles: Role[];
+  projects: Project[];
+  skills: { group: string; items: string[] }[];
+  certificates: Certificate[];
+}
+
+export type Verdict = 'strong' | 'partial' | 'none';
+
+// How much a piece of evidence proves. `work` is something I did, `used` is a tool of a project or a role I worked
+// on, and `listed` is a skill or a certificate with no work behind it on the site.
+export type Proof = 'work' | 'used' | 'listed';
+
+export interface Evidence {
+  id: string;
+  proof: Proof;
+  source: string;
+  text: string;
+  url: string;
+}
+
+export interface RequirementMatch {
+  requirement: string;
+  verdict: Verdict;
+  reason: string;
+  evidence: Evidence[];
+}
+
+export interface MatchReport {
+  summary: { strong: number; partial: number; none: number; total: number };
+  matches: RequirementMatch[];
+}

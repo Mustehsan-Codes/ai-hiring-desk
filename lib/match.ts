@@ -1,0 +1,195 @@
+// Decides how well the portfolio covers a requirement. The rules are plain code, so the same requirement always gets
+// the same verdict, whichever model the visitor brings, and no model can talk a gap into a match.
+//
+//   strong   each skill the requirement asks for appears in work I did, or in the stack of a project I built
+//   partial  some of them do, or a skill is only listed, or only a close relative of it is proven
+//   none     the portfolio shows nothing for it
+
+import { portfolio } from '../data/portfolio.ts';
+import { evidence, type IndexedEvidence } from './evidence.ts';
+import { skillById, skillsIn } from './skills.ts';
+import type { Evidence, MatchReport, RequirementMatch, Verdict } from './types.ts';
+
+const MAX_EVIDENCE = 3;
+const PROOF_WEIGHT = { work: 3, used: 2, listed: 1 } as const;
+// The share of a requirement's own words one line has to hold before wording alone counts as a partial match.
+const WORDING_SHARE = 0.6;
+const MIN_SHARED_WORDS = 3;
+
+const STOP_WORDS = new Set(('a an and are as at be by can for from has have in into is it its of on or our that the their '
+  + 'this to we who will with you your strong solid good great excellent proven deep experience experienced knowledge '
+  + 'understanding familiarity familiar ability skills skill working work years year plus must nice least using used '
+  + 'build built building develop developing including etc').split(' '));
+
+const wordsOf = (text: string) => new Set(text.toLowerCase().match(/[a-z][a-z0-9+#]*/g)
+  ?.filter((word) => word.length > 2 && !STOP_WORDS.has(word))
+  .map((word) => word.replace(/(?:ies|es|s|ing|ed)$/, '')) ?? []);
+
+const EVIDENCE_WORDS = new Map(evidence.map((item) => [item.id, wordsOf(item.text)]));
+
+// A skill with everything that proves it, at any depth: relational databases, PostgreSQL, pgvector.
+function provers(id: string, seen = new Set<string>()): Set<string> {
+  if (!seen.has(id)) {
+    seen.add(id);
+    skillById.get(id)?.provenBy?.forEach((narrower) => provers(narrower, seen));
+  }
+  return seen;
+}
+
+const proving = (id: string): IndexedEvidence[] => {
+  const accepted = provers(id);
+  return evidence.filter((item) => [...item.skills].some((skill) => accepted.has(skill)));
+};
+
+interface SkillFinding {
+  label: string;
+  level: 'proven' | 'listed' | 'near' | 'missing';
+  items: IndexedEvidence[];
+  nearLabel?: string;
+}
+
+const LEVEL = { proven: 3, listed: 2, near: 1, missing: 0 } as const;
+
+function findSkill(id: string): SkillFinding {
+  const skill = skillById.get(id)!;
+  const items = proving(id);
+  if (items.some((item) => item.proof !== 'listed')) {
+    return { label: skill.label, level: 'proven', items: items.filter((item) => item.proof !== 'listed') };
+  }
+  if (items.length > 0) {
+    return { label: skill.label, level: 'listed', items };
+  }
+  for (const near of skill.near ?? []) {
+    const relatives = proving(near).filter((item) => item.proof !== 'listed');
+    if (relatives.length > 0) {
+      return { label: skill.label, level: 'near', items: relatives, nearLabel: skillById.get(near)!.label };
+    }
+  }
+  return { label: skill.label, level: 'missing', items: [] };
+}
+
+// Splits a requirement into groups of skills, where one skill of a group is enough. "TypeScript and React or Vue"
+// asks for TypeScript, and for either of the other two. A list of examples, in brackets or after "such as", is one
+// group too.
+export function skillGroups(requirement: string): string[][] {
+  const groups: string[][] = [];
+  const rest = requirement
+    .replace(/\(([^)]*)\)/g, (_, inner: string) => {
+      groups.push(skillsIn(inner));
+      return ' ';
+    })
+    .replace(/\b(?:such as|for example|e\.g\.|like|including)\b(.*)$/i, (_, examples: string) => {
+      groups.push(skillsIn(examples));
+      return ' ';
+    });
+  for (const clause of rest.split(/\band\b|[;&]/i)) {
+    const skills = skillsIn(clause);
+    if (/\bor\b/i.test(clause)) {
+      groups.push(skills);
+    } else {
+      skills.forEach((skill) => groups.push([skill]));
+    }
+  }
+  const seen = new Set<string>();
+  return groups.filter((group) => {
+    const key = [...group].sort().join();
+    return group.length > 0 && !seen.has(key) && seen.add(key);
+  });
+}
+
+const NUMBER_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, ten: 10 };
+
+// The fewest years a requirement asks for: 5 for "5+ years", 3 for "3-5 years".
+export function yearsAsked(requirement: string): number | null {
+  const match = /\b(\d{1,2}|two|three|four|five|six|seven|eight|ten)\s*\+?\s*(?:(?:-|–|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b/i
+    .exec(requirement);
+  return match ? NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]) : null;
+}
+
+const publicFields = ({ id, proof, source, text, url }: IndexedEvidence): Evidence => ({ id, proof, source, text, url });
+
+// The best lines for the visitor to read: what I did before what I used, the lines that cover most of the
+// requirement first, and one line per source while there are others.
+function pick(items: IndexedEvidence[], requirement: string): Evidence[] {
+  const asked = new Set(skillsIn(requirement).flatMap((id) => [...provers(id)]));
+  const words = wordsOf(requirement);
+  const score = (item: IndexedEvidence) => PROOF_WEIGHT[item.proof] * 2
+    + [...item.skills].filter((skill) => asked.has(skill)).length * 2
+    + [...EVIDENCE_WORDS.get(item.id)!].filter((word) => words.has(word)).length;
+  const ranked = [...new Set(items)].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
+  const sources = new Set<string>();
+  const first = ranked.filter((item) => !sources.has(item.source) && sources.add(item.source));
+  return [...first, ...ranked.filter((item) => !first.includes(item))].slice(0, MAX_EVIDENCE).map(publicFields);
+}
+
+const listOf = (labels: string[]) => new Intl.ListFormat('en').format(labels);
+
+function matchWording(requirement: string): RequirementMatch {
+  const words = wordsOf(requirement);
+  const close = evidence.filter((item) => {
+    const shared = [...words].filter((word) => EVIDENCE_WORDS.get(item.id)!.has(word)).length;
+    return item.proof === 'work' && shared >= MIN_SHARED_WORDS && shared / words.size >= WORDING_SHARE;
+  });
+  return close.length > 0
+    ? { requirement, verdict: 'partial', reason: 'Similar work is described, so check that it fits.', evidence: pick(close, requirement) }
+    : { requirement, verdict: 'none', reason: 'The public portfolio does not cover this. Ask in an interview.', evidence: [] };
+}
+
+function matchYears(requirement: string, asked: number): RequirementMatch {
+  const held = portfolio.profile.yearsOfExperience;
+  const verdict: Verdict = held >= asked ? 'strong' : held * 2 >= asked ? 'partial' : 'none';
+  const { id, source, text, url } = {
+    id: 'profile/summary', source: 'Profile', text: portfolio.profile.summary, url: portfolio.profile.links.portfolio,
+  };
+  return {
+    requirement, verdict, reason: `${held} years of experience, and ${asked} asked for.`,
+    evidence: [{ id, proof: 'work', source, text, url }],
+  };
+}
+
+export function matchRequirement(requirement: string): RequirementMatch {
+  const groups = skillGroups(requirement);
+  const asked = yearsAsked(requirement);
+  if (groups.length === 0) {
+    return asked === null ? matchWording(requirement) : matchYears(requirement, asked);
+  }
+
+  // The best skill of each group stands for the group.
+  const findings = groups.map((group) => {
+    const best = group.map(findSkill).reduce((top, next) => (LEVEL[next.level] > LEVEL[top.level] ? next : top));
+    const either = new Intl.ListFormat('en', { type: 'disjunction' });
+    return best.level === 'missing' ? { ...best, label: either.format(group.map((id) => skillById.get(id)!.label)) } : best;
+  });
+  const at = (level: SkillFinding['level']) => findings.filter((finding) => finding.level === level);
+  const proven = at('proven');
+  const listed = at('listed');
+  const near = at('near');
+  const missing = at('missing');
+  const held = portfolio.profile.yearsOfExperience;
+  const short = asked !== null && asked > held;
+
+  const reasons = [
+    proven.length > 0 && `Shown in real work: ${listOf(proven.map((finding) => finding.label))}.`,
+    listed.length > 0 && `Listed as a skill, with no project shown: ${listOf(listed.map((finding) => finding.label))}.`,
+    ...near.map((finding) => `No ${finding.label} shown. The closest is ${finding.nearLabel}.`),
+    missing.length > 0 && `Not on the portfolio: ${listOf(missing.map((finding) => finding.label))}.`,
+    short && `${held} years of experience in total, and ${asked} asked for.`,
+  ].filter((reason) => typeof reason === 'string');
+
+  const verdict: Verdict = missing.length === findings.length
+    ? 'none'
+    : proven.length === findings.length && !short ? 'strong' : 'partial';
+  return {
+    requirement, verdict, reason: reasons.join(' '),
+    evidence: pick(findings.flatMap((finding) => finding.items), requirement),
+  };
+}
+
+export function matchRequirements(requirements: string[]): MatchReport {
+  const matches = requirements.map(matchRequirement);
+  const count = (verdict: Verdict) => matches.filter((match) => match.verdict === verdict).length;
+  return {
+    summary: { strong: count('strong'), partial: count('partial'), none: count('none'), total: matches.length },
+    matches,
+  };
+}
