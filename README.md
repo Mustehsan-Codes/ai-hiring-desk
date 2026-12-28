@@ -57,6 +57,8 @@ Most misses understate the fit: the matcher skips a line whose skill it does not
 
 The rules were improved after each sample, so the scores CI prints today are higher. They show that nothing broke. On a new post, expect about three lines in four to be right.
 
+**Other people.** Three made-up profiles were written first, then 36 lines were drawn from the same posts and labelled by reading each profile. The first run got **29 of 36 (81%)** right, with 1 overclaim, which was then fixed. The matcher had been tuned on these lines for another profile, so expect less on a new post.
+
 **Guards.** Small sets, kept as regression checks:
 
 | What | Result |
@@ -68,7 +70,7 @@ The rules were improved after each sample, so the scores CI prints today are hig
 
 CI fails on any new overclaim in the labelled sets, and on a dependency with a known high risk. Two known ones remain, and `npm run eval` lists them.
 
-The browser tests drive the real SDK loop, guards and approval card with a scripted wallet in place of an AI account, on desktop and phone sizes, with axe in light and dark. They also cover a visitor with no AI connected, a tool server that is down, a post over the limit, and a second check during an answer. They do not measure how well a given model splits a job post.
+The browser tests drive the real SDK loop, guards and approval card with a scripted wallet in place of an AI account, on desktop and phone sizes, with axe in light and dark. They also cover a visitor with no AI connected, a tool server that is down, a post over the limit, a second check during an answer, and making a page and using it as a recruiter. They do not measure how well a given model splits a job post.
 
 ## Run it
 
@@ -83,15 +85,23 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm run lint`, `npm run typecheck` | Static checks |
-| `npm test` | Matcher, MCP route, interview tool |
+| `npm test` | Matcher, made pages, page reader, MCP route, interview tool |
 | `npm run eval` | The scores above |
 | `NEXT_PUBLIC_FORMSUBMIT_ID=e2e-form npm run build && npm run e2e` | Browser tests, after `npx playwright install chromium`. In PowerShell: `$env:NEXT_PUBLIC_FORMSUBMIT_ID='e2e-form'; npm run build; npm run e2e` |
 
 Without a site key, visitors need AI Wallet or an OpenRouter account. Without a FormSubmit ID, the chat has no interview tool.
 
-## Make it yours
+## A page for anyone
 
-The desk answers for one person. To run it for another, replace `data/portfolio.ts`: the name, the links, the evidence and the AI's instructions all come from it. Then set `REPOSITORY` in `app/page.tsx`, and `NEXT_PUBLIC_FORMSUBMIT_ID` if you want interview requests by email. The labels in `evals/` and the scores above describe this portfolio, so write your own.
+[ai-hiring-desk.vercel.app/create](https://ai-hiring-desk.vercel.app/create) makes the same kind of page for another person, with no account. They add a GitHub account, a portfolio, CV text or a list of skills, and get a link to share.
+
+- **Nothing is stored.** The details are compressed into the part of the link after the `#`, which browsers do not send to a server. The page reads GitHub and the portfolio again each time it opens.
+- **The same rules apply.** Lines under a heading of work or projects, and public GitHub projects, can earn a strong. A skill list, a job title or an "About me" line is partial at most. The page says that the person supplied the details and nobody checked them.
+- **Everything runs in the page.** The matcher and the four tools run in the recruiter's browser, so the job description never reaches this server.
+- **The server reads one thing: the portfolio page.** [`lib/readPage.ts`](lib/readPage.ts) connects to public addresses only, checks every redirect again, and limits size, time, nesting and use. LinkedIn does not let tools read profiles, so its link is only shown.
+- **Interview requests** go to the person's own email. FormSubmit asks them to agree first.
+
+To run your own copy, replace `data/portfolio.ts` and set `REPOSITORY` in `app/Frame.tsx`. The labels in `evals/` describe the current portfolio.
 
 ## Use the MCP server elsewhere
 
@@ -103,6 +113,9 @@ Any client that speaks Streamable HTTP can use `/api/mcp`, with no login: `match
 - The evidence is what the portfolio says. The desk does not verify the portfolio itself.
 - `data/portfolio.ts` is a copy, so a change on the portfolio has to be made here too.
 - The first load is about 500 KB compressed. Nearly all of it is React, AI Connect and its MCP client.
+- A made page is only as good as its sources: a text with no headings gives mostly claims, and the skill list is about software.
+- A made link grows with the pasted text and the number of projects, and some apps cut long links.
+- GitHub allows 60 anonymous reads an hour per visitor address. Past that, the page shows the copy of the project list that travels in the link, and says so.
 - Years are counted in total, not per skill, because the portfolio only states a total.
 - Rate limits are counted per server instance, which stops a noisy client but not a distributed one.
 
