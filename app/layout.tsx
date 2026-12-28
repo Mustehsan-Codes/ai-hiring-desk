@@ -6,10 +6,10 @@ import './globals.css';
 
 const { name } = portfolio.profile;
 
-export const metadata: Metadata = {
-  title: `Does ${name} fit your role?`,
-  description: `Paste a job description. Your own AI checks it against ${name}'s public work and shows the evidence, gaps included.`,
-};
+const title = `Does ${name} fit your role?`;
+const description = `Paste a job description. Your own AI checks it against ${name}'s public work and shows the evidence, gaps included.`;
+
+export const metadata: Metadata = { title, description, openGraph: { title, description, type: 'website' } };
 
 export const viewport: Viewport = { colorScheme: 'light dark' };
 
