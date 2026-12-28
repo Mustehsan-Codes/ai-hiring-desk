@@ -56,9 +56,9 @@ test('GET and DELETE get 405, and a body over the cap gets 413', async () => {
   assert.equal((await post(' '.repeat(32_769), '192.0.2.2')).status, 413);
 });
 
-test('an address over 60 calls a minute gets 429, and another one still passes', async () => {
+test('an address over 120 calls a minute gets 429, and another one still passes', async () => {
   const ping = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' });
-  for (let count = 0; count < 60; count += 1) {
+  for (let count = 0; count < 120; count += 1) {
     assert.equal((await post(ping, '192.0.2.3')).status, 200);
   }
   const refused = await post(ping, '192.0.2.3');

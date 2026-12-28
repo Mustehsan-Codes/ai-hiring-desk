@@ -7,7 +7,8 @@ import { createRateLimit } from '../../../lib/rateLimit.ts';
 
 // Room for 15 requirements of 500 characters, in alphabets that take 3 bytes a letter.
 const MAX_BODY_BYTES = 32_768;
-const secondsToWait = createRateLimit({ limit: 60, windowMs: 60_000 });
+// A visitor's first check takes 5 calls, so this serves about 24 new visitors a minute behind one office address.
+const secondsToWait = createRateLimit({ limit: 120, windowMs: 60_000 });
 
 export async function POST(request: Request): Promise<Response> {
   // Vercel overwrites X-Real-IP with the visitor's address, so a visitor cannot choose it.
