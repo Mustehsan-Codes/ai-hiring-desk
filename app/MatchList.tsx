@@ -56,7 +56,7 @@ export function MatchList({ matches }: { matches: RequirementMatch[] }) {
               <summary className="line"><Line match={match} /></summary>
               <ul className="evidence">
                 {match.evidence.map(({ id, text, url, source }) => (
-                  <li key={id}>{text} <a href={url} target="_blank" rel="noreferrer">{source}</a></li>
+                  <li key={id}>{text} {url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : <span className="source">{source}</span>}</li>
                 ))}
               </ul>
             </details>

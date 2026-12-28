@@ -1,9 +1,10 @@
 import { LOCAL_CONNECT_SOURCES } from '@tensorpass/aiconnect/local-connection';
 import type { NextConfig } from 'next';
 
-// The hosts the page may send data to: this site, the two ways to connect an AI, the mail service, and the TensorPass
-// app on the visitor's own phone.
-const CONNECT = ["'self'", 'https://openrouter.ai', 'https://plan.tensorpass.app', 'https://formsubmit.co', ...LOCAL_CONNECT_SOURCES];
+// The hosts the page may send data to: this site, the two ways to connect an AI, the mail service, GitHub for the
+// projects of a page a visitor made, and the TensorPass app on the visitor's own phone.
+const CONNECT = ["'self'", 'https://openrouter.ai', 'https://plan.tensorpass.app', 'https://formsubmit.co', 'https://api.github.com',
+  ...LOCAL_CONNECT_SOURCES];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

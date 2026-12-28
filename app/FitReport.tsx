@@ -5,16 +5,15 @@
 
 import { useState } from 'react';
 import type { ChatTurn } from '@tensorpass/aiconnect-react';
-import { portfolio } from '../data/portfolio.ts';
 import { readReport, reportMarkdown } from '../lib/report.ts';
 import type { MatchReport } from '../lib/types.ts';
 import { MatchList, Tally } from './MatchList.tsx';
 
-function CopyReport({ report }: { report: MatchReport }) {
+function CopyReport({ report, name }: { report: MatchReport; name: string }) {
   const [status, setStatus] = useState('');
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(reportMarkdown(portfolio.profile.name, report));
+      await navigator.clipboard.writeText(reportMarkdown(name, report));
       setStatus('Copied');
     } catch {
       setStatus('Your browser blocked the copy');
@@ -28,7 +27,7 @@ function CopyReport({ report }: { report: MatchReport }) {
   );
 }
 
-export function FitReport({ turn }: { turn: ChatTurn }) {
+export function FitReport({ turn, name }: { turn: ChatTurn; name: string }) {
   const reports = turn.tools
     .filter(({ call }) => call.name === 'match_requirements')
     .map(({ call, result }) => ({ id: call.id, report: readReport(result) }));
@@ -37,7 +36,7 @@ export function FitReport({ turn }: { turn: ChatTurn }) {
       <Tally summary={report.summary} />
       <p className="hint">Open a row to see its proof.</p>
       <MatchList matches={report.matches} />
-      <CopyReport report={report} />
+      <CopyReport report={report} name={name} />
     </section>
   ));
 }
