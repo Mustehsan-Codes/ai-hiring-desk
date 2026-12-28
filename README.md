@@ -89,6 +89,10 @@ npm run dev
 
 Without a site key, visitors need AI Wallet or an OpenRouter account. Without a FormSubmit ID, the chat has no interview tool.
 
+## Make it yours
+
+The desk answers for one person. To run it for another, replace `data/portfolio.ts`: the name, the links, the evidence and the AI's instructions all come from it. Then set `REPOSITORY` in `app/page.tsx`, and `NEXT_PUBLIC_FORMSUBMIT_ID` if you want interview requests by email. The labels in `evals/` and the scores above describe this portfolio, so write your own.
+
 ## Use the MCP server elsewhere
 
 Any client that speaks Streamable HTTP can use `/api/mcp`, with no login: `match_requirements`, `search_projects`, `get_project` and `get_profile`. Clients can find it through `/.well-known/ai-catalog.json`.
