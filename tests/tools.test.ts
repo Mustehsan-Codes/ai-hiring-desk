@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isToolError, type ToolSource } from '@tensorpass/aiconnect';
 import { INTERVIEW_TOOL, interviewTools } from '../lib/interviewRequest.ts';
-import { matchRequirements } from '../lib/match.ts';
+import { ownerDesk } from '../lib/ownerDesk.ts';
 import { createRateLimit } from '../lib/rateLimit.ts';
 import { readReport, reportMarkdown } from '../lib/report.ts';
 import { joinToolSources } from '../lib/toolSources.ts';
+
+const { matchRequirements } = ownerDesk;
 
 const REQUEST = {
   name: 'Ada Recruiter', email: 'ada@example.com', company: 'Example Ltd', role: 'AI Engineer', message: 'Could we talk this week?',
@@ -13,9 +15,11 @@ const REQUEST = {
 
 function desk(answer: () => Promise<Response>) {
   const bodies: Record<string, string>[] = [];
-  const source = interviewTools('form-alias', async (_url, init) => {
-    bodies.push(JSON.parse(String(init.body)));
-    return answer();
+  const source = interviewTools('form-alias', {
+    send: async (_url, init) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return answer();
+    },
   });
   return { bodies, send: (args: Record<string, unknown>) => source.callTool(INTERVIEW_TOOL, args) as Promise<string> };
 }
@@ -40,6 +44,10 @@ test('a refused request can be tried again, and one with an unknown outcome cann
   assert.ok(isToolError(await refused.send(REQUEST)));
   await refused.send(REQUEST);
   assert.equal(refused.bodies.length, 2);
+
+  const waiting = desk(async () => Response.json({ success: 'false', message: 'This form needs Activation.' }));
+  assert.match(await waiting.send(REQUEST), /confirms the form/);
+  assert.match(await waiting.send(REQUEST), /already sent/);
 
   const lost = desk(async () => { throw new TypeError('network'); });
   assert.match(await lost.send(REQUEST), /unknown/);
@@ -94,9 +102,12 @@ test('one client cannot use up the limiter, and an IPv6 network counts as one vi
 });
 
 test('a mail service that never answers ends as an unknown outcome', async () => {
-  const source = interviewTools('form-alias', (_url, init) => new Promise((_, reject) => {
-    init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-  }), 20);
+  const source = interviewTools('form-alias', {
+    send: (_url, init) => new Promise((_, reject) => {
+      init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    }),
+    timeoutMs: 20,
+  });
   // The timer behind an abort signal does not hold the process open, so this one does.
   const alive = setTimeout(() => {}, 2000);
   assert.match(await source.callTool(INTERVIEW_TOOL, REQUEST) as string, /unknown/);

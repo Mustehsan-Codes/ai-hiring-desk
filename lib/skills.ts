@@ -4,7 +4,7 @@
 // `near` lists close relatives that only ever earn a partial verdict: RabbitMQ work is a head start on Kafka, and no
 // proof of it.
 
-import { portfolio } from '../data/portfolio.ts';
+import type { Portfolio } from './types.ts';
 
 export interface Skill {
   id: string;
@@ -167,29 +167,33 @@ const KNOWN: Skill[] = [
   // Education
   { id: 'bachelor', label: 'Bachelor’s degree', names: ['bachelor', 'bachelors', 'bachelor\'s', 'bsc', 'b.sc', 'b.s', 'bs in', 'bscs', 'degree'] },
   { id: 'postgraduate', label: 'Postgraduate degree', names: ['master\'s', 'master\'s degree', 'masters degree', 'msc', 'm.sc', 'phd', 'ph.d', 'doctorate'] },
-  { id: 'lahore', label: 'Based in Lahore, Pakistan', names: ['lahore', 'pakistan'] },
 ];
 
 // Names that are also ordinary words, so they count only as written.
 const ORDINARY = new Set(['Resend', 'Bootstrap', 'Lovable', 'Postman', 'Cursor']);
 
 // Every tool the portfolio names is recognised, with or without an entry above, so a skill it lists is never reported
-// as missing. "Amadeus API" and "Firebase push" are found by their product name too.
-function fromPortfolio(): Skill[] {
+// as missing. "Amadeus API" and "Firebase push" are found by their product name too. One letter is no name to look for:
+// R would be found in "R&D".
+function fromPortfolio(portfolio: Portfolio): Skill[] {
   const named = new Set([...portfolio.skills.flatMap(({ items }) => items), ...portfolio.roles.flatMap(({ tech }) => tech),
     ...portfolio.projects.flatMap(({ stack }) => stack)]);
-  const known = patternsOf(KNOWN);
   const added = new Map<string, Skill>();
   for (const label of named) {
     const product = label.replace(/ (?:API|push)$/, '');
     const id = product.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    if (find(known, label).length === 0 && !added.has(id)) {
+    if (product.length > 1 && id && !KNOWN_IDS.has(id) && knownSkillsIn(label).length === 0 && !added.has(id)) {
       added.set(id, ORDINARY.has(product) ? { id, label: product, names: [], exact: [product] } : { id, label: product, names: [product] });
     }
   }
   return [...added.values()];
 }
 
+// Where the person is based, as a skill, so "based in Lahore" is checked like any other requirement.
+function fromLocation({ profile: { location } }: Portfolio): Skill[] {
+  const names = location.split(/[,/()]/).map((part) => part.trim().toLowerCase()).filter((part) => part.length > 2 && part !== 'remote');
+  return names.length > 0 ? [{ id: 'location', label: `Based in ${location}`, names }] : [];
+}
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -226,13 +230,23 @@ function find(patterns: ReturnType<typeof patternsOf>, text: string): string[] {
   return [...new Set(hits.filter((hit) => !inside(hit)).sort((a, b) => a.start - b.start).map((hit) => hit.id))];
 }
 
-export const SKILLS: Skill[] = [...KNOWN, ...fromPortfolio()];
+const KNOWN_IDS = new Set(KNOWN.map(({ id }) => id));
+const KNOWN_PATTERNS = patternsOf(KNOWN);
 
-export const skillById = new Map(SKILLS.map((skill) => [skill.id, skill]));
+// The skills a text names, from the fixed list alone.
+export const knownSkillsIn = (text: string): string[] => find(KNOWN_PATTERNS, text);
 
-const PATTERNS = patternsOf(SKILLS);
+export interface SkillIndex {
+  skills: Skill[];
+  byId: Map<string, Skill>;
+  skillsIn: (text: string) => string[];
+}
 
-export const skillsIn = (text: string): string[] => find(PATTERNS, text);
+export function createSkills(portfolio: Portfolio): SkillIndex {
+  const skills = [...KNOWN, ...fromLocation(portfolio), ...fromPortfolio(portfolio)];
+  const patterns = patternsOf(skills);
+  return { skills, byId: new Map(skills.map((skill) => [skill.id, skill])), skillsIn: (text) => find(patterns, text) };
+}
 
 // Tools of one kind. A slash between two of them, as in "React/Vue", offers a choice, where "Python/Django" asks for
 // both.

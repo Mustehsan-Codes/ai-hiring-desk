@@ -30,8 +30,19 @@ const definition: ToolDefinition = {
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
+interface Delivery {
+  // Where the visitor can turn when the request does not go through.
+  otherwise?: string;
+  send?: Fetch;
+  timeoutMs?: number;
+}
+
+export const formUrl = (formId: string) => `https://formsubmit.co/ajax/${encodeURIComponent(formId)}`;
+
 // `formId` is the address or the alias FormSubmit delivers to.
-export function interviewTools(formId: string, send: Fetch = (url, init) => fetch(url, init), timeoutMs = 20_000): ToolSource {
+export function interviewTools(formId: string, {
+  otherwise = 'the contact form on the portfolio', send = (url, init) => fetch(url, init), timeoutMs = 20_000,
+}: Delivery = {}): ToolSource {
   const sent = new Set<string>();
   return {
     listTools: async () => [definition],
@@ -49,7 +60,7 @@ export function interviewTools(formId: string, send: Fetch = (url, init) => fetc
       }
       sent.add(key);
       try {
-        const response = await send(`https://formsubmit.co/ajax/${encodeURIComponent(formId)}`, {
+        const response = await send(formUrl(formId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
@@ -60,16 +71,20 @@ export function interviewTools(formId: string, send: Fetch = (url, init) => fetc
           }),
           signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(options?.signal ? [options.signal] : [])]),
         });
-        const result = await response.json() as { success?: boolean | string };
+        const result = await response.json() as { success?: boolean | string; message?: string };
         if (response.ok && String(result.success) === 'true') {
           return 'The request was sent. The reply will come by email.';
         }
+        // FormSubmit holds the first request to a new address until its owner agrees, so the key stays here too.
+        if (/activat/i.test(result.message ?? '')) {
+          return toolError(`The request waits until the candidate confirms the form, which they were just emailed about. Do not send it again. Suggest ${otherwise} as well.`);
+        }
       } catch {
         // The answer was lost, so the outcome is unknown and the key stays: a retry could send a second email.
-        return toolError('The outcome is unknown. Do not send it again. Suggest the contact form on the portfolio.');
+        return toolError(`The outcome is unknown. Do not send it again. Suggest ${otherwise}.`);
       }
       sent.delete(key);
-      return toolError('The request was not accepted. Suggest the contact form on the portfolio.');
+      return toolError(`The request was not accepted. Suggest ${otherwise}.`);
     },
   };
 }

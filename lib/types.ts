@@ -40,15 +40,18 @@ export interface Portfolio {
     role: string;
     location: string;
     summary: string;
-    yearsOfExperience: number;
+    // Null when the person has not said.
+    yearsOfExperience: number | null;
     availability: string;
-    links: { portfolio: string; linkedin: string; github: string };
-    education: { degree: string; university: string; start: string; end: string };
+    links: { portfolio?: string; linkedin?: string; github?: string };
+    education?: { degree: string; university: string; start: string; end: string };
   };
   roles: Role[];
   projects: Project[];
   skills: { group: string; items: string[] }[];
   certificates: Certificate[];
+  // Lines read from a page or a pasted text, which have no project or role of their own.
+  statements?: Omit<Evidence, 'id'>[];
 }
 
 export type Verdict = 'strong' | 'partial' | 'none';
@@ -63,7 +66,8 @@ export interface Evidence {
   proof: Proof;
   source: string;
   text: string;
-  url: string;
+  // Missing when the line comes from a pasted text, which has no address.
+  url?: string;
 }
 
 export interface RequirementMatch {

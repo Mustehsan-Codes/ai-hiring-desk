@@ -11,7 +11,7 @@ const report = z.object({
     reason: z.string(),
     evidence: z.array(z.object({
       id: z.string(), proof: z.enum(['work', 'used', 'fact', 'listed']), source: z.string(), text: z.string(),
-      url: z.url({ protocol: /^https$/ }),
+      url: z.url({ protocol: /^https$/ }).optional(),
     })),
   })),
 });
@@ -36,7 +36,7 @@ export function reportMarkdown(name: string, { summary, matches }: MatchReport):
     ...matches.map(({ requirement, verdict, reason, evidence }) => [
       `## ${VERDICT_LABELS[verdict]}: ${plain(requirement)}`,
       plain(reason),
-      ...evidence.map(({ source, text, url }) => `- ${plain(text)} ([${plain(source)}](${url}))`),
+      ...evidence.map(({ source, text, url }) => `- ${plain(text)} (${url ? `[${plain(source)}](${url})` : plain(source)})`),
     ].join('\n\n').replace(/\n\n- /g, '\n- ').replace(/\n- /, '\n\n- ')),
   ].join('\n\n') + '\n';
 }

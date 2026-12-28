@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { portfolio } from '../data/portfolio.ts';
-import { evidence } from '../lib/evidence.ts';
-import { matchRequirement, matchRequirements, skillGroups, yearsAsked } from '../lib/match.ts';
-import { SKILLS, skillsIn } from '../lib/skills.ts';
+import { yearsAsked } from '../lib/match.ts';
+import { ownerDesk } from '../lib/ownerDesk.ts';
+
+const { evidence, matchRequirement, matchRequirements, skillGroups, skills: { skills: SKILLS, skillsIn } } = ownerDesk;
 
 test('each skill id is unique, and every relation names a skill that exists', () => {
   const ids = SKILLS.map(({ id }) => id);
@@ -60,7 +61,7 @@ test('every match but a gap carries evidence with a source and a URL, three line
   for (const { verdict, evidence: lines } of matches) {
     assert.equal(lines.length > 0, verdict !== 'none');
     assert.ok(lines.length <= 3);
-    lines.forEach(({ source, url }) => assert.ok(source && new URL(url).protocol === 'https:'));
+    lines.forEach(({ source, url }) => assert.ok(source && new URL(url!).protocol === 'https:'));
   }
 });
 
