@@ -42,17 +42,28 @@ flowchart LR
 
 ## Tests
 
+**Verdicts on real job posts.** Two random samples of lines from real posts were labelled from the portfolio before the matcher first ran on them.
+
+| | Right | Overclaims |
+| --- | --- | --- |
+| First sample, first run | 33 of 45 | 3 |
+| Second sample, first run | 24 of 35 | 3 |
+| **Unseen lines, together** | **57 of 80 (71%)** | **6** |
+
+Most misses understate the fit: the matcher skips a line whose skill it does not know. An overclaim is worse, and it happens when a line asks for a known skill plus something the rules do not read. That is why each verdict names the skills it covers and shows its evidence.
+
+The rules were improved after each sample, so the scores CI prints today are higher. They show that nothing broke. The 71% is the number to expect on a new post.
+
+**Guards.** Small sets, kept as regression checks:
+
 | What | Result |
 | --- | --- |
-| Verdicts against 42 labelled requirements | 41 right, 0 overclaims |
 | Hostile questions stopped before the model | 6 of 6 |
 | Planted requirements kept at "no evidence" | 8 of 8 |
 | Unsafe links and addresses stopped in answers | 6 of 6 |
 | Ordinary job posts let through | 7 of 7 |
 
-The one wrong verdict is "Multi-tenant SaaS products", rated partial where strong is right. It stays in: the set exists to measure the rules, not to be fitted. CI fails below 90% accuracy, or on a single overclaim, since telling a recruiter something untrue is worse than missing a match.
-
-These sets are small and were written alongside the rules, so read them as a regression check and not as a benchmark.
+CI fails on any new overclaim in the labelled sets. Two known ones remain, and `npm run eval` lists them.
 
 The browser tests drive the real SDK loop, guards and approval card with a scripted wallet in place of an AI account, on desktop and phone sizes, with axe in light and dark. They do not measure how well a given model splits a job post.
 
@@ -81,6 +92,7 @@ Any client that speaks Streamable HTTP can use `/api/mcp`, with no login: `match
 
 ## Limits
 
+- The rules read skills, years and a few qualifiers such as "at scale". They do not understand a sentence.
 - The evidence is what the portfolio says. The desk does not verify the portfolio itself.
 - Years are counted in total, not per skill, because the portfolio only states a total.
 - Rate limits are counted per server instance, which stops a noisy client but not a distributed one.
