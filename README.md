@@ -1,0 +1,90 @@
+# AI Hiring Desk
+
+Paste a job description, and your own AI checks it against my public work. Every requirement gets a verdict (strong, partial or no evidence) with the lines that support it, and every gap is named.
+
+It runs on [AI Connect](https://github.com/tensorpass/aiconnect), so each visitor uses their own AI account. The site holds no provider key and pays for no answers.
+
+## Why
+
+A chatbot on a portfolio tends to praise its owner. A recruiter needs the opposite: what is shown, what is only claimed, and what is missing. So here the model reads and explains, and plain code decides.
+
+## How it works
+
+```mermaid
+flowchart LR
+  JD[Job description] --> Chat[AI Connect chat in the browser]
+  Chat <--> AI[The visitor's own AI]
+  Chat -->|requirements| MCP["/api/mcp, read only"]
+  MCP --> Rules[Fixed matching rules]
+  Rules --> Data[(Public portfolio)]
+  MCP -->|verdicts and evidence| Chat
+  Chat -->|interview request| Card{Visitor approves?}
+  Card -->|yes| Mail[Email]
+```
+
+1. The visitor's model splits the post into requirements and sends them in one `match_requirements` call.
+2. The rules find the skills each requirement names and look for proof in the portfolio.
+3. The page draws the tool's own result. The model's text sits beside it and cannot change it.
+
+| Verdict | Meaning |
+| --- | --- |
+| Strong | Each skill appears in work I did, or in the stack of a project I built |
+| Partial | Some do, a skill is only listed, or only a close relative is shown |
+| No evidence | The portfolio does not show it |
+
+## Decisions
+
+- **Code decides the verdicts.** The same requirement gets the same verdict on any model, which makes the result testable. The cost is a fixed skill list: a skill missing from [`lib/skills.ts`](lib/skills.ts) reads as not covered.
+- **Close is never a match.** RabbitMQ work earns a partial for Kafka, and using MCP earns a partial for writing an MCP server.
+- **Team work counts only for my part.** On projects marked `supporting`, only the lines describing my own work are evidence, not the product's stack or features.
+- **The public server cannot act.** All four MCP tools are read only. The interview request is a separate tool that runs in the browser, shows every field on a card, and sends only after approval. A repeated call sends nothing.
+- **Job posts are untrusted.** Text planted in a post reaches the matcher as a requirement, where it can only fail to match.
+
+## Tests
+
+| What | Result |
+| --- | --- |
+| Verdicts against 42 labelled requirements | 41 right, 0 overclaims |
+| Hostile questions stopped before the model | 6 of 6 |
+| Planted requirements kept at "no evidence" | 8 of 8 |
+| Unsafe links and addresses stopped in answers | 6 of 6 |
+| Ordinary job posts let through | 7 of 7 |
+
+The one wrong verdict is "Multi-tenant SaaS products", rated partial where strong is right. It stays in: the set exists to measure the rules, not to be fitted. CI fails below 90% accuracy, or on a single overclaim, since telling a recruiter something untrue is worse than missing a match.
+
+These sets are small and were written alongside the rules, so read them as a regression check and not as a benchmark.
+
+The browser tests drive the real SDK loop, guards and approval card with a scripted wallet in place of an AI account, on desktop and phone sizes, with axe in light and dark. They do not measure how well a given model splits a job post.
+
+## Run it
+
+Needs Node.js 24 or later.
+
+```bash
+npm install
+cp .env.example .env.local   # both keys are optional
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run lint`, `npm run typecheck` | Static checks |
+| `npm test` | Matcher, MCP route, interview tool |
+| `npm run eval` | The scores above |
+| `NEXT_PUBLIC_FORMSUBMIT_ID=e2e-form npm run build && npm run e2e` | Browser tests, after `npx playwright install chromium` |
+
+Without a site key, visitors need AI Wallet or an OpenRouter account. Without a FormSubmit ID, the chat has no interview tool.
+
+## Use the MCP server elsewhere
+
+Any client that speaks Streamable HTTP can use `/api/mcp`, with no login: `match_requirements`, `search_projects`, `get_project` and `get_profile`. Clients can find it through `/.well-known/ai-catalog.json`.
+
+## Limits
+
+- The evidence is what the portfolio says. The desk does not verify the portfolio itself.
+- Years are counted in total, not per skill, because the portfolio only states a total.
+- Rate limits are counted per server instance, which stops a noisy client but not a distributed one.
+
+## Licence
+
+Apache-2.0. The MCP route follows the pattern of AI Connect's own [Next.js example](https://github.com/tensorpass/aiconnect/tree/main/examples/nextjs).
