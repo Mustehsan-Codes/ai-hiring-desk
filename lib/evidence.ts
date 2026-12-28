@@ -18,9 +18,10 @@ export function buildEvidence(data: Portfolio): IndexedEvidence[] {
       id: `project/${project.id}/${part}`, proof, source: project.title, text, url: project.url,
     });
     project.work.forEach((text, index) => add(`work-${index + 1}`, 'work', text));
-    // The stack of a project others built says what the team used, so it proves nothing about me.
+    // The summary and the stack of a project others built describe the team's work, so they prove nothing about me.
     if (project.contribution === 'main') {
       add('challenge', 'work', project.challenge);
+      add('summary', 'used', project.summary);
       add('architecture', 'used', project.architecture);
       add('stack', 'used', `Stack: ${project.stack.join(', ')}`);
     }
@@ -38,7 +39,9 @@ export function buildEvidence(data: Portfolio): IndexedEvidence[] {
 
   const { education } = profile;
   items.push({
-    id: 'education', proof: 'work', source: education.university,
+    id: 'profile/location', proof: 'fact', source: 'Profile', text: `Based in ${profile.location}`, url: profile.links.portfolio,
+  }, {
+    id: 'profile/education', proof: 'fact', source: education.university,
     text: `${education.degree}, ${education.start} to ${education.end}`, url: profile.links.portfolio,
   });
   for (const certificate of data.certificates) {
@@ -47,13 +50,13 @@ export function buildEvidence(data: Portfolio): IndexedEvidence[] {
       text: `${certificate.name}, ${certificate.issuer}`, url: certificate.url,
     });
   }
-  for (const { group, items: skills } of data.skills) {
-    for (const skill of skills) {
-      items.push({
-        id: `skill/${skill.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, proof: 'listed', source: 'Skills list',
-        text: `${skill} (${group})`, url: profile.links.portfolio,
-      });
-    }
+  // A skill listed in two groups is one piece of evidence.
+  const listed = new Map(data.skills.flatMap(({ group, items: skills }) => skills.map((skill) => [skill, group])));
+  for (const [skill, group] of listed) {
+    items.push({
+      id: `skill/${skill.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, proof: 'listed', source: 'Skills list',
+      text: `${skill} (${group})`, url: profile.links.portfolio,
+    });
   }
 
   return items.map((item) => ({

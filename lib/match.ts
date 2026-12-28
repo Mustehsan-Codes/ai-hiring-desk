@@ -8,11 +8,11 @@
 
 import { portfolio } from '../data/portfolio.ts';
 import { evidence, type IndexedEvidence } from './evidence.ts';
-import { skillById, skillsIn } from './skills.ts';
+import { areAlternatives, skillById, skillsIn } from './skills.ts';
 import type { Evidence, MatchReport, RequirementMatch, Verdict } from './types.ts';
 
 const MAX_EVIDENCE = 3;
-const PROOF_WEIGHT = { work: 3, used: 2, listed: 1 } as const;
+const PROOF_WEIGHT = { work: 3, used: 2, fact: 2, listed: 1 } as const;
 // The share of a requirement's own words one line has to hold before wording alone counts as a partial match.
 const WORDING_SHARE = 0.6;
 const MIN_SHARED_WORDS = 3;
@@ -71,7 +71,7 @@ function findSkill(id: string): SkillFinding {
 
 // Splits a requirement into groups of skills, where one skill of a group is enough. "TypeScript and React or Vue"
 // asks for TypeScript, and for either of the other two. A list of examples, in brackets or after "such as", is one
-// group too.
+// group too, and so are tools of one kind with a slash between them.
 export function skillGroups(requirement: string): string[][] {
   const groups: string[][] = [];
   const rest = requirement
@@ -83,7 +83,15 @@ export function skillGroups(requirement: string): string[][] {
       groups.push(skillsIn(examples));
       return ' ';
     });
-  for (const clause of rest.split(/\band\b|[;&]/i)) {
+  const apart = rest.replace(/[\w.+#-]+(?:\s?\/\s?[\w.+#-]+)+/g, (run) => {
+    const skills = skillsIn(run);
+    if (!areAlternatives(skills)) {
+      return run;
+    }
+    groups.push(skills);
+    return ' ';
+  });
+  for (const clause of apart.split(/\band\b|[;&]/i)) {
     const skills = skillsIn(clause);
     if (/\bor\b/i.test(clause)) {
       groups.push(skills);
@@ -98,13 +106,34 @@ export function skillGroups(requirement: string): string[][] {
   });
 }
 
-const NUMBER_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, ten: 10 };
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+};
 
-// The fewest years a requirement asks for: 5 for "5+ years", 3 for "3-5 years".
+const DURATION = /(?<![\d.])(\d{1,2}(?:\.\d)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*\+?\s*(?:(?:-|–|to)\s*\d{1,2}(?:\.\d)?\s*\+?\s*)?(years?|yrs?|months?)\b/i;
+
+// The fewest years a requirement asks for: 5 for "5+ years", 3 for "3-5 years", 1.5 for "18 months".
 export function yearsAsked(requirement: string): number | null {
-  const match = /\b(\d{1,2}|two|three|four|five|six|seven|eight|ten)\s*\+?\s*(?:(?:-|–|to)\s*\d{1,2}\s*\+?\s*)?(?:years?|yrs?)\b/i
-    .exec(requirement);
-  return match ? NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]) : null;
+  const match = DURATION.exec(requirement);
+  if (!match) {
+    return null;
+  }
+  const count = NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]);
+  return /^m/i.test(match[2]) ? Math.round(count / 1.2) / 10 : count;
+}
+
+const NOT_NEEDED = [
+  /^\s*(?:there is |there's )?no (?!less\b|fewer\b|more\b|matter\b|nonsense\b)\S/i,
+  /\bno [^,]*\b(?:required|needed|necessary)\b/i,
+  /^\s*(?:this is )?not an? /i,
+  /\b(?:not|isn't|aren't) (?:strictly )?(?:required|needed|necessary|mandatory|essential|a must)\b/i,
+  /\b(?:do not|don't|need not|won't) (?:have to|need)\b/i,
+];
+
+// The parts of a requirement that ask for something. "Python is not required, but SQL is" asks for SQL only.
+function askedParts(requirement: string): string {
+  return requirement.replace(/[‘’]/g, '\'').split(/[.;]\s+|,?\s+but\s+(?!also\b)|,\s+(?=no\b|not\b)/i)
+    .filter((part) => !NOT_NEEDED.some((pattern) => pattern.test(part))).join('; ');
 }
 
 // What a requirement asks for beyond the skill itself. Work with PostgreSQL does not show PostgreSQL at scale, so
@@ -162,15 +191,21 @@ function matchYears(requirement: string, asked: number): RequirementMatch {
   return {
     requirement, verdict,
     reason: `${held} years of experience in total, and ${asked} asked for.${unshown.length > 0 ? ` Not shown on the portfolio: ${listOf(unshown)}.` : ''}`,
-    evidence: [{ id, proof: 'work', source, text, url }],
+    evidence: [{ id, proof: 'fact', source, text, url }],
   };
 }
 
 export function matchRequirement(requirement: string): RequirementMatch {
-  const groups = skillGroups(requirement);
-  const asked = yearsAsked(requirement);
+  const text = askedParts(requirement);
+  const groups = skillGroups(text);
+  const asked = yearsAsked(text);
   if (groups.length === 0) {
-    return asked === null ? matchWording(requirement) : matchYears(requirement, asked);
+    if (skillsIn(requirement).length > 0) {
+      return { requirement, verdict: 'none', reason: 'The post says this is not needed, so it was not checked.', evidence: [] };
+    }
+    // Months with no skill beside them are often a contract or a trial period.
+    return asked === null || (/\bmonths?\b/i.test(text) && !/\bexperience\b/i.test(text))
+      ? matchWording(requirement) : matchYears(requirement, asked);
   }
 
   // The best skill of each group stands for the group.
@@ -186,10 +221,13 @@ export function matchRequirement(requirement: string): RequirementMatch {
   const missing = at('missing');
   const held = portfolio.profile.yearsOfExperience;
   const short = asked !== null && asked > held;
-  const unshown = unshownQualifiers(requirement);
+  const unshown = unshownQualifiers(text);
+  const facts = proven.filter(({ items }) => items.every(({ proof }) => proof === 'fact'));
+  const shown = proven.filter((finding) => !facts.includes(finding));
 
   const reasons = [
-    proven.length > 0 && `Shown in real work: ${listOf(proven.map((finding) => finding.label))}.`,
+    shown.length > 0 && `Shown in real work: ${listOf(shown.map((finding) => finding.label))}.`,
+    facts.length > 0 && `Stated on the portfolio: ${listOf(facts.map((finding) => finding.label))}.`,
     listed.length > 0 && `Listed as a skill, with no project shown: ${listOf(listed.map((finding) => finding.label))}.`,
     ...near.map((finding) => `No ${finding.label} shown. The closest is ${finding.nearLabel}.`),
     missing.length > 0 && `Not on the portfolio: ${listOf(missing.map((finding) => finding.label))}.`,

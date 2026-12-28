@@ -10,7 +10,7 @@ const report = z.object({
     verdict: z.enum(['strong', 'partial', 'none']),
     reason: z.string(),
     evidence: z.array(z.object({
-      id: z.string(), proof: z.enum(['work', 'used', 'listed']), source: z.string(), text: z.string(),
+      id: z.string(), proof: z.enum(['work', 'used', 'fact', 'listed']), source: z.string(), text: z.string(),
       url: z.url({ protocol: /^https$/ }),
     })),
   })),

@@ -54,8 +54,9 @@ export interface Portfolio {
 export type Verdict = 'strong' | 'partial' | 'none';
 
 // How much a piece of evidence proves. `work` is something I did, `used` is a tool of a project or a role I worked
-// on, and `listed` is a skill or a certificate with no work behind it on the site.
-export type Proof = 'work' | 'used' | 'listed';
+// on. `fact` is a statement about me, such as a degree or a location, and `listed` is a skill or a certificate with no
+// work behind it on the site.
+export type Proof = 'work' | 'used' | 'fact' | 'listed';
 
 export interface Evidence {
   id: string;

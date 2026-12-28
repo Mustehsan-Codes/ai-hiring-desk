@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { portfolio } from '../data/portfolio.ts';
 import { evidence } from '../lib/evidence.ts';
 import { matchRequirement, matchRequirements, skillGroups, yearsAsked } from '../lib/match.ts';
 import { SKILLS, skillsIn } from '../lib/skills.ts';
@@ -61,4 +62,62 @@ test('every match but a gap carries evidence with a source and a URL, three line
     assert.ok(lines.length <= 3);
     lines.forEach(({ source, url }) => assert.ok(source && new URL(url).protocol === 'https:'));
   }
+});
+
+const verdictOf = (requirement: string) => matchRequirement(requirement).verdict;
+
+test('every skill, stack item and tool on the portfolio is recognised and found', () => {
+  const items = [...portfolio.skills.flatMap(({ items: skills }) => skills), ...portfolio.roles.flatMap(({ tech }) => tech),
+    ...portfolio.projects.filter(({ contribution }) => contribution === 'main').flatMap(({ stack }) => stack)];
+  assert.deepEqual(items.filter((item) => skillsIn(item).length === 0), []);
+  assert.deepEqual(items.filter((item) => verdictOf(item) === 'none'), []);
+});
+
+test('a skill the post says it does not need is not counted as a match', () => {
+  for (const requirement of ['No Python experience required', 'Python is not required', 'You do not need to know React', 'Not a React role']) {
+    const { verdict, reason, evidence: lines } = matchRequirement(requirement);
+    assert.equal(verdict, 'none', requirement);
+    assert.match(reason, /not needed/);
+    assert.deepEqual(lines, []);
+  }
+  assert.equal(verdictOf('Python is not required, but TypeScript is'), 'strong');
+  assert.equal(verdictOf('AI evaluation experience is beneficial but not required'), 'strong');
+  assert.equal(verdictOf('Not only Python but also Rust'), 'partial');
+  assert.equal(verdictOf('No less than 3 years of Python'), 'strong');
+});
+
+test('years are read with decimals and in months', () => {
+  assert.equal(yearsAsked('1.5 years'), 1.5);
+  assert.equal(yearsAsked('18 months of Python'), 1.5);
+  assert.equal(yearsAsked('one year of experience'), 1);
+  assert.equal(verdictOf('48 months of Python'), 'partial');
+  assert.equal(verdictOf('3 months probation'), 'none');
+});
+
+test('a slash between tools of one kind offers a choice, and between others it does not', () => {
+  assert.equal(verdictOf('React/Vue/Angular'), 'strong');
+  assert.equal(verdictOf('Python/Rust'), 'strong');
+  assert.equal(verdictOf('Python/Django'), 'partial');
+  assert.equal(verdictOf('CI/CD'), 'strong');
+});
+
+test('the summary of a main project is evidence, and a degree does not stand in for a higher one', () => {
+  assert.equal(verdictOf('Multi-tenant SaaS products'), 'strong');
+  assert.equal(verdictOf('PhD in Computer Science'), 'none');
+  assert.equal(verdictOf('Master\'s degree'), 'none');
+});
+
+test('common short forms count, and ordinary words do not', () => {
+  assert.equal(verdictOf('Python3'), 'strong');
+  assert.equal(verdictOf('B.S. in Computer Science'), 'strong');
+  assert.equal(verdictOf('Based in Lahore, Pakistan'), 'strong');
+  for (const text of ['Own our Go-to-market plan', 'Express ideas clearly', 'A node of the network', 'Swift delivery']) {
+    assert.deepEqual(skillsIn(text), [], text);
+  }
+});
+
+test('evidence ids are unique, and a degree is not called work', () => {
+  const ids = evidence.map(({ id }) => id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.match(matchRequirement('Bachelor degree').reason, /^Stated on the portfolio: Bachelor/);
 });

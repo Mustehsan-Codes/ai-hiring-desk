@@ -4,6 +4,8 @@
 // `near` lists close relatives that only ever earn a partial verdict: RabbitMQ work is a head start on Kafka, and no
 // proof of it.
 
+import { portfolio } from '../data/portfolio.ts';
+
 export interface Skill {
   id: string;
   label: string;
@@ -15,11 +17,11 @@ export interface Skill {
   near?: string[];
 }
 
-export const SKILLS: Skill[] = [
+const KNOWN: Skill[] = [
   // Languages
   { id: 'typescript', label: 'TypeScript', names: ['typescript'] },
   { id: 'javascript', label: 'JavaScript', names: ['javascript', 'es6', 'ecmascript'], provenBy: ['typescript', 'react', 'nodejs', 'vue'] },
-  { id: 'python', label: 'Python', names: ['python'] },
+  { id: 'python', label: 'Python', names: ['python', 'python3', 'python 3'] },
   { id: 'php', label: 'PHP', names: ['php'], provenBy: ['laravel'] },
   { id: 'sql', label: 'SQL', names: ['sql'], provenBy: ['postgresql', 'mysql'] },
   { id: 'java', label: 'Java', names: ['java', 'spring boot'] },
@@ -28,7 +30,7 @@ export const SKILLS: Skill[] = [
   { id: 'go', label: 'Go', names: ['golang'], exact: ['Go'] },
   { id: 'rust', label: 'Rust', names: [], exact: ['Rust'] },
   { id: 'ruby', label: 'Ruby', names: ['ruby', 'rails', 'ruby on rails'] },
-  { id: 'csharp', label: 'C#', names: ['c#', '.net', 'dotnet', 'asp.net'] },
+  { id: 'csharp', label: 'C# and .NET', names: ['c#', '.net', 'dotnet', 'asp.net'] },
   { id: 'cpp', label: 'C++', names: ['c++'] },
   { id: 'scala', label: 'Scala', names: ['scala'] },
 
@@ -55,7 +57,7 @@ export const SKILLS: Skill[] = [
   { id: 'frontend', label: 'Frontend development', names: ['frontend', 'front-end', 'front end', 'user interfaces'], provenBy: ['react', 'vue'] },
 
   // Backend
-  { id: 'nodejs', label: 'Node.js', names: ['node.js', 'nodejs', 'node'], provenBy: ['fastify', 'express', 'nestjs'] },
+  { id: 'nodejs', label: 'Node.js', names: ['node.js', 'nodejs', 'node js'], exact: ['Node'], provenBy: ['fastify', 'express', 'nestjs'] },
   { id: 'express', label: 'Express', names: ['express.js', 'expressjs'], exact: ['Express'] },
   { id: 'nestjs', label: 'NestJS', names: ['nestjs', 'nest.js'] },
   { id: 'fastify', label: 'Fastify', names: ['fastify'] },
@@ -63,7 +65,7 @@ export const SKILLS: Skill[] = [
   { id: 'django', label: 'Django', names: ['django'], near: ['fastapi'] },
   { id: 'flask', label: 'Flask', names: ['flask'], near: ['fastapi'] },
   { id: 'laravel', label: 'Laravel', names: ['laravel'] },
-  { id: 'rest', label: 'REST APIs', names: ['rest', 'restful', 'rest api', 'rest apis', 'json api', 'api design', 'public api'] },
+  { id: 'rest', label: 'REST APIs', names: ['restful', 'rest api', 'rest apis', 'json api', 'api design', 'public api'], exact: ['REST'] },
   { id: 'graphql', label: 'GraphQL', names: ['graphql'] },
   { id: 'grpc', label: 'gRPC', names: ['grpc'] },
   { id: 'realtime', label: 'Real-time updates', names: ['websocket', 'websockets', 'socket.io', 'real-time', 'realtime'] },
@@ -72,7 +74,7 @@ export const SKILLS: Skill[] = [
   { id: 'rabbitmq', label: 'RabbitMQ', names: ['rabbitmq'] },
   { id: 'celery', label: 'Celery', names: ['celery'] },
   { id: 'kafka', label: 'Kafka', names: ['kafka'], near: ['rabbitmq'] },
-  { id: 'multi-tenant', label: 'Multi-tenant SaaS', names: ['multi-tenant', 'multitenant', 'multi-tenancy'] },
+  { id: 'multi-tenant', label: 'Multi-tenant SaaS', names: ['multi-tenant', 'multi-tenant saas', 'multitenant', 'multi-tenancy'] },
   { id: 'saas', label: 'SaaS products', names: ['saas'], provenBy: ['multi-tenant'] },
   { id: 'backend', label: 'Backend development', names: ['backend', 'back-end', 'back end', 'server-side'], provenBy: ['nodejs', 'fastapi', 'laravel'] },
   { id: 'fullstack', label: 'Full-stack development', names: ['full-stack', 'full stack', 'fullstack'] },
@@ -134,12 +136,12 @@ export const SKILLS: Skill[] = [
   { id: 'linux-servers', label: 'Linux servers', names: ['linux server', 'linux servers', 'linux administration'], near: ['linux'] },
   { id: 'cloudflare', label: 'Cloudflare', names: ['cloudflare'] },
   { id: 'github-actions', label: 'GitHub Actions', names: ['github actions'] },
-  { id: 'cicd', label: 'CI/CD', names: ['ci/cd', 'ci cd', 'continuous integration', 'continuous delivery', 'deployment pipelines'], provenBy: ['github-actions'] },
+  { id: 'cicd', label: 'CI/CD', names: ['ci/cd', 'ci cd', 'continuous integration', 'continuous delivery', 'deployment pipelines'], exact: ['CI'], provenBy: ['github-actions'] },
   { id: 'observability', label: 'Monitoring', names: ['observability', 'monitoring', 'prometheus', 'grafana', 'sentry', 'datadog'] },
   { id: 'playwright', label: 'Playwright', names: ['playwright'] },
   { id: 'cypress', label: 'Cypress', names: ['cypress'], near: ['playwright'] },
   { id: 'e2e', label: 'End-to-end testing', names: ['end-to-end test', 'end-to-end tests', 'end-to-end testing', 'e2e'], provenBy: ['playwright', 'cypress'] },
-  { id: 'testing', label: 'Automated testing', names: ['automated tests', 'automated testing', 'unit tests', 'unit testing', 'feature tests', 'with tests', 'pest', 'pytest', 'jest', 'vitest'], provenBy: ['e2e'] },
+  { id: 'testing', label: 'Automated testing', names: ['automated tests', 'automated testing', 'unit tests', 'unit testing', 'write tests', 'writing tests', 'writes tests', 'test coverage', 'test-driven', 'tdd', 'feature tests', 'with tests', 'pest', 'pytest', 'jest', 'vitest'], provenBy: ['e2e'] },
 
   // Integrations and platforms
   { id: 'stripe', label: 'Stripe', names: ['stripe'] },
@@ -161,11 +163,31 @@ export const SKILLS: Skill[] = [
   { id: 'spoken', label: 'Spoken languages', names: ['english', 'german', 'french', 'spanish', 'hebrew', 'arabic', 'dutch', 'urdu'] },
 
   // Education
-  { id: 'bachelor', label: 'Bachelor’s degree', names: ['bachelor', 'bachelors', 'bachelor\'s', 'bsc', 'degree'] },
-  { id: 'postgraduate', label: 'Postgraduate degree', names: ['master\'s', 'masters degree', 'msc', 'phd', 'doctorate'], near: ['bachelor'] },
+  { id: 'bachelor', label: 'Bachelor’s degree', names: ['bachelor', 'bachelors', 'bachelor\'s', 'bsc', 'b.sc', 'b.s', 'bs in', 'bscs', 'degree'] },
+  { id: 'postgraduate', label: 'Postgraduate degree', names: ['master\'s', 'master\'s degree', 'masters degree', 'msc', 'm.sc', 'phd', 'ph.d', 'doctorate'] },
+  { id: 'lahore', label: 'Based in Lahore, Pakistan', names: ['lahore', 'pakistan'] },
 ];
 
-export const skillById = new Map(SKILLS.map((skill) => [skill.id, skill]));
+// Names that are also ordinary words, so they count only as written.
+const ORDINARY = new Set(['Resend', 'Bootstrap', 'Lovable', 'Postman', 'Cursor']);
+
+// Every tool the portfolio names is recognised, with or without an entry above, so a skill it lists is never reported
+// as missing. "Amadeus API" and "Firebase push" are found by their product name too.
+function fromPortfolio(): Skill[] {
+  const named = new Set([...portfolio.skills.flatMap(({ items }) => items), ...portfolio.roles.flatMap(({ tech }) => tech),
+    ...portfolio.projects.flatMap(({ stack }) => stack)]);
+  const known = patternsOf(KNOWN);
+  const added = new Map<string, Skill>();
+  for (const label of named) {
+    const product = label.replace(/ (?:API|push)$/, '');
+    const id = product.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    if (find(known, label).length === 0 && !added.has(id)) {
+      added.set(id, ORDINARY.has(product) ? { id, label: product, names: [], exact: [product] } : { id, label: product, names: [product] });
+    }
+  }
+  return [...added.values()];
+}
+
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -174,18 +196,21 @@ const pattern = (names: string[], flags: string) => (names.length === 0
   ? null
   : new RegExp(`(?<![\\w+#.-])(?:${[...names].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\w#]|\\+\\+|-\\w)`, flags));
 
-const PATTERNS = SKILLS.map((skill) => ({
+const patternsOf = (skills: Skill[]) => skills.map((skill) => ({
   id: skill.id,
   loose: pattern(skill.names, 'gi'),
   exact: pattern(skill.exact ?? [], 'g'),
 }));
 
+// Everyday phrases that hold the name of a skill.
+const PHRASES = /\bgo[- ]to[- ]market\b|\bexpress(?= (?:ideas|interest|yourself|your)\b)|\bswift(?= (?:delivery|response|action|execution)\b)|\bspark(?= (?:joy|ideas|interest|curiosity)\b)/gi;
+
 // The ids of the skills a text names. A name inside a longer one that also matched does not count, so "React Native"
 // is not read as React, and "GitHub Actions" stays one skill.
-export function skillsIn(text: string): string[] {
-  const plain = text.replace(/[‘’]/g, '\'');
+function find(patterns: ReturnType<typeof patternsOf>, text: string): string[] {
+  const plain = text.replace(/[‘’]/g, '\'').replace(PHRASES, ' ');
   const hits: { id: string; start: number; end: number }[] = [];
-  for (const { id, loose, exact } of PATTERNS) {
+  for (const { id, loose, exact } of patterns) {
     for (const expression of [loose, exact]) {
       if (expression) {
         for (const match of plain.matchAll(expression)) {
@@ -198,3 +223,26 @@ export function skillsIn(text: string): string[] {
     && other.start <= hit.start && other.end >= hit.end && other.end - other.start > hit.end - hit.start);
   return [...new Set(hits.filter((hit) => !inside(hit)).sort((a, b) => a.start - b.start).map((hit) => hit.id))];
 }
+
+export const SKILLS: Skill[] = [...KNOWN, ...fromPortfolio()];
+
+export const skillById = new Map(SKILLS.map((skill) => [skill.id, skill]));
+
+const PATTERNS = patternsOf(SKILLS);
+
+export const skillsIn = (text: string): string[] => find(PATTERNS, text);
+
+// Tools of one kind. A slash between two of them, as in "React/Vue", offers a choice, where "Python/Django" asks for
+// both.
+const KINDS = [
+  ['react', 'vue', 'angular', 'svelte', 'nextjs'],
+  ['python', 'javascript', 'typescript', 'php', 'java', 'kotlin', 'swift', 'go', 'rust', 'ruby', 'csharp', 'cpp', 'scala'],
+  ['fastapi', 'django', 'flask', 'laravel', 'express', 'nestjs', 'fastify'],
+  ['postgresql', 'mysql', 'mongodb', 'sqlite', 'redis', 'elasticsearch'],
+  ['aws', 'gcp', 'azure'],
+  ['rabbitmq', 'kafka'],
+  ['openai', 'anthropic', 'gemini'],
+  ['playwright', 'cypress'],
+];
+
+export const areAlternatives = (ids: string[]) => ids.length > 1 && KINDS.some((kind) => ids.every((id) => kind.includes(id)));
