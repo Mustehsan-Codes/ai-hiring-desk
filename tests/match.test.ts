@@ -121,3 +121,9 @@ test('evidence ids are unique, and a degree is not called work', () => {
   assert.equal(new Set(ids).size, ids.length);
   assert.match(matchRequirement('Bachelor degree').reason, /^Stated on the portfolio: Bachelor/);
 });
+
+test('"one of these" offers a choice, and a skill that is not shown counts as a gap', () => {
+  assert.equal(verdictOf('Experience in at least one of these: PostgreSQL, Snowflake, Spark'), 'strong');
+  assert.equal(verdictOf('Node.js and e-commerce'), 'partial');
+  assert.equal(verdictOf('Distributed systems'), 'partial');
+});

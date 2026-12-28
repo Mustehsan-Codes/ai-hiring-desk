@@ -79,7 +79,7 @@ export function skillGroups(requirement: string): string[][] {
       groups.push(skillsIn(inner));
       return ' ';
     })
-    .replace(/\b(?:such as|for example|e\.g\.|like|including)\b(.*)$/i, (_, examples: string) => {
+    .replace(/\b(?:such as|for example|e\.g\.|like|including|one of (?:these|the following)|any of (?:these|the following))\b(.*)$/i, (_, examples: string) => {
       groups.push(skillsIn(examples));
       return ' ';
     });
