@@ -50,7 +50,7 @@ export function HiringDesk() {
       return;
     }
     chat.current?.ask(`Check this job description against the portfolio.\n\n${job.trim()}`);
-    chatFrame.current?.scrollIntoView({ block: 'nearest' });
+    chatFrame.current?.scrollIntoView({ block: 'start' });
   };
 
   return (
@@ -65,10 +65,10 @@ export function HiringDesk() {
             {tooLong && `This post has ${length.toLocaleString('en')} characters, and the limit is ${MAX_JOB_LENGTH.toLocaleString('en')}. Take out the parts that are not requirements.`}
           </p>
           <div className="samples">
-            <span id="samples">No post at hand? Try one:</span>
+            <span id="samples">Or try an example</span>
             <ul aria-labelledby="samples">
               {SAMPLE_JOBS.map(({ label, text }) => (
-                <li key={label}><button type="button" onClick={() => setJob(text)}>{label}</button></li>
+                <li key={label}><button type="button" aria-pressed={job === text} onClick={() => setJob(text)}>{label}</button></li>
               ))}
             </ul>
           </div>
@@ -85,7 +85,7 @@ export function HiringDesk() {
             renderToolResults={(turn) => <FitReport turn={turn} />}
             toolLabels={TOOL_LABELS}
             title="Fit report"
-            intro="Paste a job description, or ask about a project, a skill or a role."
+            intro="Your report appears here. You can also ask me about a project or a skill."
             placeholder="Ask about the work"
             suggestions={['Which project shows the most AI work?', 'What payment work is there?', 'What is missing for a DevOps role?']}
             credit

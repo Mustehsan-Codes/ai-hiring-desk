@@ -35,7 +35,11 @@ test('a job description becomes a report with evidence and named gaps', async ({
   await expect(report.getByRole('listitem').filter({ hasText: 'LLM agents with tool calling' })).toContainText('Strong');
   await expect(report.getByRole('listitem').filter({ hasText: 'Kubernetes' }).first()).toContainText('no project shown');
   await expect(report).toContainText('Not on the portfolio: Rust.');
-  await expect(report.getByRole('link', { name: 'Owesome AI' }).first()).toHaveAttribute('href', 'https://hr.beowesome.com/');
+  const proof = report.getByRole('link', { name: 'Owesome AI' }).first();
+  await expect(proof).toBeHidden();
+  await report.locator('summary').first().press('Enter');
+  await expect(proof).toBeVisible();
+  await expect(proof).toHaveAttribute('href', 'https://hr.beowesome.com/');
   await expect(page.getByText('Rust is a gap.')).toBeVisible();
 });
 
