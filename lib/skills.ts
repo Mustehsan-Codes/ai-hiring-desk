@@ -51,6 +51,7 @@ export const SKILLS: Skill[] = [
   { id: 'i18n', label: 'Internationalisation', names: ['i18n', 'i18next', 'internationalisation', 'internationalization', 'localisation', 'localization', 'multi-language', 'translations'] },
   { id: 'seo', label: 'SEO', names: ['seo'] },
   { id: 'maps', label: 'Web maps', names: ['leaflet', 'mapbox', 'interactive maps'] },
+  { id: 'accessibility', label: 'Accessibility', names: ['accessibility', 'accessible', 'wcag', 'a11y'] },
   { id: 'frontend', label: 'Frontend development', names: ['frontend', 'front-end', 'front end', 'user interfaces'], provenBy: ['react', 'vue'] },
 
   // Backend
@@ -67,7 +68,7 @@ export const SKILLS: Skill[] = [
   { id: 'grpc', label: 'gRPC', names: ['grpc'] },
   { id: 'realtime', label: 'Real-time updates', names: ['websocket', 'websockets', 'socket.io', 'real-time', 'realtime'] },
   { id: 'microservices', label: 'Microservices', names: ['microservice', 'microservices'] },
-  { id: 'queues', label: 'Message queues', names: ['message queue', 'message queues', 'queues', 'background jobs', 'event-driven'], provenBy: ['rabbitmq', 'celery', 'kafka'] },
+  { id: 'queues', label: 'Message queues', names: ['message queue', 'message queues', 'queues', 'background jobs', 'event-driven', 'event bus', 'event buses', 'asynchronous processing', 'async processing', 'asynchronous service'], provenBy: ['rabbitmq', 'celery', 'kafka'] },
   { id: 'rabbitmq', label: 'RabbitMQ', names: ['rabbitmq'] },
   { id: 'celery', label: 'Celery', names: ['celery'] },
   { id: 'kafka', label: 'Kafka', names: ['kafka'], near: ['rabbitmq'] },
@@ -88,10 +89,12 @@ export const SKILLS: Skill[] = [
   { id: 'relational', label: 'Relational databases', names: ['relational database', 'relational databases', 'rdbms', 'sql database', 'sql databases'], provenBy: ['postgresql', 'mysql'] },
   { id: 'nosql', label: 'NoSQL databases', names: ['nosql'], provenBy: ['mongodb', 'redis'] },
   { id: 'data-warehouse', label: 'Data warehousing', names: ['snowflake', 'bigquery', 'redshift', 'data warehouse', 'databricks'] },
+  { id: 'data-engineering', label: 'Data engineering', names: ['data engineering', 'data engineer', 'etl', 'elt', 'dbt', 'airflow', 'data pipelines', 'change data capture'] },
+  { id: 'caching', label: 'Caching', names: ['caching'] },
   { id: 'spark', label: 'Spark', names: ['apache spark', 'pyspark'], exact: ['Spark'] },
 
   // AI
-  { id: 'llm', label: 'LLM products', names: ['llm', 'llms', 'language model', 'language models', 'generative ai', 'genai'], provenBy: ['agents', 'rag', 'tool-calling'] },
+  { id: 'llm', label: 'LLM products', names: ['llm', 'llms', 'language model', 'language models', 'generative ai', 'genai', 'ai integration', 'ai/ml integration', 'ai features'], provenBy: ['agents', 'rag', 'tool-calling'] },
   { id: 'agents', label: 'AI agents', names: ['ai agent', 'ai agents', 'llm agent', 'llm agents', 'agentic', 'claude agent'] },
   { id: 'tool-calling', label: 'Tool calling', names: ['tool calling', 'tool calls', 'function calling', 'tool use'] },
   { id: 'mcp', label: 'MCP', names: ['mcp', 'model context protocol'] },
@@ -116,6 +119,12 @@ export const SKILLS: Skill[] = [
   // Delivery
   { id: 'docker', label: 'Docker', names: ['docker', 'containers'] },
   { id: 'kubernetes', label: 'Kubernetes', names: ['kubernetes', 'k8s'], near: ['docker'] },
+  { id: 'sdlc', label: 'Software development life cycle', names: ['sdlc', 'software development life cycle', 'software development lifecycle'] },
+  { id: 'git', label: 'Git', names: ['git', 'github', 'gitlab', 'version control', 'version control systems'] },
+  { id: 'ab-testing', label: 'A/B testing', names: ['a/b testing', 'a/b tests', 'a/b-tested'] },
+  { id: 'security', label: 'Application security', names: ['web app security', 'web security', 'application security', 'security principles', 'security best practices'] },
+  { id: 'performance', label: 'Performance tuning', names: ['performance tuning', 'performance optimization', 'performance optimisation', 'query optimization'] },
+  { id: 'agile', label: 'Agile teamwork', names: ['agile', 'scrum', 'sprints'] },
   { id: 'terraform', label: 'Terraform', names: ['terraform', 'infrastructure as code', 'pulumi'] },
   { id: 'aws', label: 'AWS', names: ['aws', 'amazon web services'] },
   { id: 'gcp', label: 'Google Cloud', names: ['gcp', 'google cloud'], near: ['aws'] },
@@ -148,8 +157,11 @@ export const SKILLS: Skill[] = [
   { id: 'blockchain', label: 'Blockchain', names: ['blockchain', 'solidity', 'web3', 'smart contracts'] },
   { id: 'kyc', label: 'KYC and identity', names: ['kyc', 'identity verification'] },
 
+  // Spoken languages, which the portfolio does not state
+  { id: 'spoken', label: 'Spoken languages', names: ['english', 'german', 'french', 'spanish', 'hebrew', 'arabic', 'dutch', 'urdu'] },
+
   // Education
-  { id: 'bachelor', label: 'Bachelor’s degree', names: ['bachelor', 'bachelors', 'bachelor\'s', 'bsc', 'computer science degree', 'degree in computer science', 'university degree'] },
+  { id: 'bachelor', label: 'Bachelor’s degree', names: ['bachelor', 'bachelors', 'bachelor\'s', 'bsc', 'degree'] },
   { id: 'postgraduate', label: 'Postgraduate degree', names: ['master\'s', 'masters degree', 'msc', 'phd', 'doctorate'], near: ['bachelor'] },
 ];
 
@@ -160,7 +172,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // A name may end or start in a sign, as C++ and .NET do, so the boundaries are written out in place of \b.
 const pattern = (names: string[], flags: string) => (names.length === 0
   ? null
-  : new RegExp(`(?<![\\w+#.-])(?:${[...names].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\w+#]|-\\w)`, flags));
+  : new RegExp(`(?<![\\w+#.-])(?:${[...names].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\w#]|\\+\\+|-\\w)`, flags));
 
 const PATTERNS = SKILLS.map((skill) => ({
   id: skill.id,

@@ -32,6 +32,7 @@ export function buildEvidence(data: Portfolio): IndexedEvidence[] {
       id: `role/${role.id}/${part}`, proof, source, text, url: profile.links.portfolio,
     });
     role.highlights.forEach(({ title, detail }, index) => add(`highlight-${index + 1}`, 'work', `${title}: ${detail}`));
+    add('title', 'work', role.title);
     add('tech', 'used', `Tech: ${role.tech.join(', ')}`);
   }
 

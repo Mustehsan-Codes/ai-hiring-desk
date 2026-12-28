@@ -40,6 +40,14 @@ test('a listed skill is only partial, and too few years hold a proven one back',
   assert.match(short.reason, /3 years of experience in total, and 6 asked for/);
 });
 
+test('a proven skill stays partial when the requirement asks for more than the skill', () => {
+  for (const requirement of ['Postgres at scale', 'React libraries that other developers use', 'Design a public API and keep it stable across releases']) {
+    const { verdict, reason } = matchRequirement(requirement);
+    assert.equal(verdict, 'partial', requirement);
+    assert.match(reason, /Not shown on the portfolio/);
+  }
+});
+
 test('a team project proves only the work described as mine', () => {
   const ids = evidence.map(({ id }) => id).filter((id) => id.startsWith('project/owesome-talent/'));
   assert.deepEqual(ids, ['project/owesome-talent/work-1']);

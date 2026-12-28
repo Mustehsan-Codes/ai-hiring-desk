@@ -2,7 +2,8 @@
 // the same verdict, whichever model the visitor brings, and no model can talk a gap into a match.
 //
 //   strong   each skill the requirement asks for appears in work I did, or in the stack of a project I built
-//   partial  some of them do, or a skill is only listed, or only a close relative of it is proven
+//   partial  some of them do, a skill is only listed, only a close relative of it is proven, or the requirement asks
+//            for more than the skill, such as scale, and that part is not shown
 //   none     the portfolio shows nothing for it
 
 import { portfolio } from '../data/portfolio.ts';
@@ -106,6 +107,21 @@ export function yearsAsked(requirement: string): number | null {
   return match ? NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]) : null;
 }
 
+// What a requirement asks for beyond the skill itself. Work with PostgreSQL does not show PostgreSQL at scale, so
+// each of these holds a proven skill at partial until a line of my work says the same.
+const QUALIFIERS: { label: string; asks: RegExp }[] = [
+  { label: 'work at large scale', asks: /\bat scale\b|\b(?:large|high)[- ](?:scale|traffic|volume|throughput)\b|\breal traffic\b|\bmillions of\b/i },
+  { label: 'libraries or SDKs for other developers', asks: /\b(?:librar(?:y|ies)|sdks?|npm packages?|open[- ]source)\b.*\b(?:others?|developers|publish\w*|maintain\w*|contribut\w*)\b|\b(?:publish|maintain|contribut)\w*\b.*\b(?:librar(?:y|ies)|sdks?|npm packages?|open[- ]source)\b/i },
+  { label: 'APIs that other teams or customers build on', asks: /\bapis?\b.*\b(?:others?|customers|partners|developers)\b.*\b(?:build|rely|depend|use)\b/i },
+  { label: 'an API kept stable across releases', asks: /\bacross releases\b|\bbackwards?[- ]compatib\w+|\bapi versioning\b/i },
+  { label: 'how many of the years were full-time', asks: /\byears?\b.*\bfull[- ]time\b/i },
+  { label: 'leading or mentoring people', asks: /\b(?:led|leading|lead) (?:a |the |an )?(?:\w+ )?(?:teams?|engineers|developers|projects?)\b|\bmentor\w*|\bteam lead\b|\bpeople management\b/i },
+];
+
+const unshownQualifiers = (requirement: string) => QUALIFIERS
+  .filter(({ asks }) => asks.test(requirement) && !evidence.some(({ proof, text }) => proof === 'work' && asks.test(text)))
+  .map(({ label }) => label);
+
 const publicFields = ({ id, proof, source, text, url }: IndexedEvidence): Evidence => ({ id, proof, source, text, url });
 
 // The best lines for the visitor to read: what I did before what I used, the lines that cover most of the
@@ -132,17 +148,20 @@ function matchWording(requirement: string): RequirementMatch {
   });
   return close.length > 0
     ? { requirement, verdict: 'partial', reason: 'Similar work is described, so check that it fits.', evidence: pick(close, requirement) }
-    : { requirement, verdict: 'none', reason: 'The public portfolio does not cover this. Ask in an interview.', evidence: [] };
+    : { requirement, verdict: 'none', reason: 'This check found nothing about it on the portfolio. Ask in an interview.', evidence: [] };
 }
 
 function matchYears(requirement: string, asked: number): RequirementMatch {
   const held = portfolio.profile.yearsOfExperience;
-  const verdict: Verdict = held >= asked ? 'strong' : held * 2 >= asked ? 'partial' : 'none';
+  const unshown = unshownQualifiers(requirement);
+  const enough = held >= asked && unshown.length === 0;
+  const verdict: Verdict = enough ? 'strong' : held * 2 >= asked ? 'partial' : 'none';
   const { id, source, text, url } = {
     id: 'profile/summary', source: 'Profile', text: portfolio.profile.summary, url: portfolio.profile.links.portfolio,
   };
   return {
-    requirement, verdict, reason: `${held} years of experience, and ${asked} asked for.`,
+    requirement, verdict,
+    reason: `${held} years of experience in total, and ${asked} asked for.${unshown.length > 0 ? ` Not shown on the portfolio: ${listOf(unshown)}.` : ''}`,
     evidence: [{ id, proof: 'work', source, text, url }],
   };
 }
@@ -167,18 +186,20 @@ export function matchRequirement(requirement: string): RequirementMatch {
   const missing = at('missing');
   const held = portfolio.profile.yearsOfExperience;
   const short = asked !== null && asked > held;
+  const unshown = unshownQualifiers(requirement);
 
   const reasons = [
     proven.length > 0 && `Shown in real work: ${listOf(proven.map((finding) => finding.label))}.`,
     listed.length > 0 && `Listed as a skill, with no project shown: ${listOf(listed.map((finding) => finding.label))}.`,
     ...near.map((finding) => `No ${finding.label} shown. The closest is ${finding.nearLabel}.`),
     missing.length > 0 && `Not on the portfolio: ${listOf(missing.map((finding) => finding.label))}.`,
+    unshown.length > 0 && `Not shown on the portfolio: ${listOf(unshown)}.`,
     short && `${held} years of experience in total, and ${asked} asked for.`,
   ].filter((reason) => typeof reason === 'string');
 
   const verdict: Verdict = missing.length === findings.length
     ? 'none'
-    : proven.length === findings.length && !short ? 'strong' : 'partial';
+    : proven.length === findings.length && !short && unshown.length === 0 ? 'strong' : 'partial';
   return {
     requirement, verdict, reason: reasons.join(' '),
     evidence: pick(findings.flatMap((finding) => finding.items), requirement),
